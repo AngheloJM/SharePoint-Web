@@ -42,6 +42,24 @@ async function request(path, { method = 'GET', token, body, isFormData = false }
   return response.json();
 }
 
+/** Descarga un archivo (blob) autenticado; devuelve { blob, filename }. */
+async function download(path, token) {
+  const response = await fetch(`${BASE_URL}${path}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (response.status === 401 && token) {
+    unauthorizedHandler();
+    throw new ApiError('Sesión expirada. Por favor ingresa de nuevo.', 401);
+  }
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new ApiError(data.detail || 'Error de conexión con el servidor', response.status);
+  }
+  const disposition = response.headers.get('Content-Disposition') || '';
+  const match = disposition.match(/filename="?([^"]+)"?/);
+  return { blob: await response.blob(), filename: match ? match[1] : 'reporte.xlsx' };
+}
+
 export const api = {
   login(username, password) {
     const formData = new FormData();
@@ -79,5 +97,9 @@ export const api = {
 
   cargaMasivaAplicar(token, rows) {
     return request('/carga-masiva/aplicar', { method: 'POST', token, body: { rows } });
+  },
+
+  reporteMensual(token, anio, mes) {
+    return download(`/reportes/mensual?anio=${anio}&mes=${mes}`, token);
   },
 };

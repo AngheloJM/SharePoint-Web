@@ -1,22 +1,25 @@
 import logging
 import os
 from datetime import datetime, timedelta
-from typing import List, Optional, Dict, Any
-from fastapi import FastAPI, Depends, Query, HTTPException, status, UploadFile, File
+from typing import Any, Dict, List, Optional
+
+import uvicorn
+from fastapi import Depends, FastAPI, File, HTTPException, Query, Response, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
-from pydantic import BaseModel
 from jose import JWTError, jwt
 from passlib.context import CryptContext
-import uvicorn
+from pydantic import BaseModel
 
+from application.use_cases.carga_masiva import CargaMasivaUseCase, parsear_excel
+from application.use_cases.diagnosticar_linea import DiagnosticarUseCase
+from application.use_cases.get_filtered_items import GetFilteredItemsUseCase
+from application.use_cases.reporte_mensual import MESES, ReporteMensualUseCase
+from application.use_cases.update_item import UpdateItemUseCase, ValidacionError
+from domain.ports.sharepoint_writer import SharePointPermissionError
+from infrastructure.reports.excel_reporte_mensual import escribir_reporte_mensual
 from infrastructure.sharepoint.graph_sharepoint_reader import GraphSharePointReader
 from infrastructure.sharepoint.graph_sharepoint_writer import GraphSharePointWriter
-from application.use_cases.get_filtered_items import GetFilteredItemsUseCase
-from application.use_cases.update_item import UpdateItemUseCase, ValidacionError
-from application.use_cases.diagnosticar_linea import DiagnosticarUseCase
-from application.use_cases.carga_masiva import parsear_excel, CargaMasivaUseCase
-from domain.ports.sharepoint_writer import SharePointPermissionError
 
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
 logger = logging.getLogger("sharepoint_api")
@@ -226,6 +229,27 @@ async def carga_masiva_aplicar(
     except Exception:
         logger.exception("Error al aplicar carga masiva")
         raise HTTPException(status_code=500, detail="Error interno al aplicar la carga masiva.")
+
+@app.get("/reportes/mensual", dependencies=[Depends(get_current_user)])
+def reporte_mensual(
+    anio: int = Query(..., ge=2020, le=2100),
+    mes: int = Query(..., ge=1, le=12),
+    reader: GraphSharePointReader = Depends(get_reader),
+):
+    # Función síncrona a propósito: FastAPI la corre en un hilo aparte y la consulta
+    # (1-2 min) no bloquea al resto de la API.
+    try:
+        hojas = ReporteMensualUseCase(reader).execute(anio, mes)
+        contenido = escribir_reporte_mensual(hojas, f"Reporte mensual de bajas — {MESES[mes - 1]} {anio}")
+    except Exception:
+        logger.exception("Error al generar el reporte mensual %s-%s", anio, mes)
+        raise HTTPException(status_code=500, detail="Error interno al generar el reporte mensual.")
+    nombre = f"reporte_mensual_bajas_{anio}-{mes:02d}.xlsx"
+    return Response(
+        content=contenido,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{nombre}"'},
+    )
 
 @app.get("/health")
 async def health():

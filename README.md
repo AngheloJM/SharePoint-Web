@@ -40,6 +40,10 @@ El backend no sabe nada del frontend: solo expone JSON. El frontend solo conoce 
   campos del flujo que no cumplen.
 - **Carga masiva** desde Excel/CSV: marca muchas líneas a la vez con previsualización, exportación
   de las no reconocidas a CSV y reporte de resultados. Ver la tabla de reglas más abajo.
+- **Reporte mensual** en Excel (`GET /reportes/mensual?anio=&mes=`): bajas gestionadas en el mes
+  (Lista 1 + Lista 2) por estado, lista, tipo de baja y B2B/B2C, por día, observaciones, ingresos
+  del mes y detalle. Una gestión cuenta en el mes por su *Fecha y Hora Fin Ejecución Baja_RPA*; si no
+  la tiene (marcada a mano), por su última modificación. Hora de Bolivia (UTC-4).
 - **Tema claro/oscuro** (sigue el sistema, recordado por navegador) y diseño responsive.
 
 ## 🔐 Autenticación
