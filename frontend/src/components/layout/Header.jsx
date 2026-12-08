@@ -1,6 +1,6 @@
-import { UploadCloud, FileSearch, Sun, Moon, LogOut } from 'lucide-react';
+import { UploadCloud, FileSearch, FileSpreadsheet, Sun, Moon, LogOut } from 'lucide-react';
 
-export default function Header({ theme, onToggleTheme, onOpenCarga, onOpenDiag, onLogout }) {
+export default function Header({ theme, onToggleTheme, onOpenCarga, onOpenDiag, onOpenReporte, onLogout }) {
   return (
     <header className="app-header flex flex-wrap justify-between items-center gap-6 mb-12 animate-in">
       <div>
@@ -34,6 +34,11 @@ export default function Header({ theme, onToggleTheme, onOpenCarga, onOpenDiag, 
         <button onClick={onOpenDiag} className="btn-secondary h-12 px-6" title="Buscar una línea por ID o número y ver su estado">
           <FileSearch className="w-4 h-4" />
           <span className="btn-label">Diagnóstico</span>
+        </button>
+
+        <button onClick={onOpenReporte} className="btn-secondary h-12 px-6" title="Descargar en Excel el reporte de bajas de un mes">
+          <FileSpreadsheet className="w-4 h-4" />
+          <span className="btn-label">Reporte mensual</span>
         </button>
 
         <button onClick={onToggleTheme} className="btn-icon" title={theme === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}>

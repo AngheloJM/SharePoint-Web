@@ -11,6 +11,8 @@ import { useDiagnostico } from './features/diagnostico/useDiagnostico';
 import DiagnosticoModal from './features/diagnostico/DiagnosticoModal';
 import { useCargaMasiva } from './features/carga-masiva/useCargaMasiva';
 import CargaMasivaModal from './features/carga-masiva/CargaMasivaModal';
+import { useReporteMensual } from './features/reporte-mensual/useReporteMensual';
+import ReporteMensualModal from './features/reporte-mensual/ReporteMensualModal';
 import Header from './components/layout/Header';
 import Footer from './components/layout/Footer';
 import ErrorBanner from './components/ui/ErrorBanner';
@@ -24,6 +26,7 @@ const App = () => {
     useEditItem(token, () => itemsState.fetchItems(true));
   const diag = useDiagnostico(token);
   const carga = useCargaMasiva(token, () => itemsState.fetchItems(true));
+  const reporte = useReporteMensual(token);
 
   if (!token) {
     return (
@@ -42,7 +45,7 @@ const App = () => {
       <div className="bg-glow-top" />
       <div className="bg-glow-bottom" />
 
-      <Header theme={theme} onToggleTheme={toggleTheme} onOpenCarga={carga.openCarga} onOpenDiag={diag.openDiag} onLogout={logout} />
+      <Header theme={theme} onToggleTheme={toggleTheme} onOpenCarga={carga.openCarga} onOpenDiag={diag.openDiag} onOpenReporte={reporte.openReporte} onLogout={logout} />
 
       {itemsState.error && <ErrorBanner message={itemsState.error} onRetry={() => itemsState.fetchItems(true)} />}
 
@@ -116,6 +119,18 @@ const App = () => {
           searched={diag.diagSearched}
           onSearch={diag.handleDiagnostico}
           onClose={diag.closeDiag}
+        />
+      )}
+
+      {reporte.showReporte && (
+        <ReporteMensualModal
+          periodo={reporte.periodo}
+          setPeriodo={reporte.setPeriodo}
+          loading={reporte.reporteLoading}
+          error={reporte.reporteError}
+          listo={reporte.reporteListo}
+          onDescargar={reporte.descargarReporte}
+          onClose={reporte.closeReporte}
         />
       )}
 
