@@ -1,6 +1,8 @@
 import os
+
 import requests
 from dotenv import load_dotenv
+
 from infrastructure.auth.graph_auth import get_access_token
 
 load_dotenv()

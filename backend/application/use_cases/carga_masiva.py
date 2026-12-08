@@ -1,10 +1,10 @@
 import io
+from typing import Any, Dict, List, Optional
+
 import pandas as pd
-from typing import Optional, List, Dict, Any
 
-from domain.ports.sharepoint_writer import SharePointWriter
 from application.use_cases.update_item import UpdateItemUseCase
-
+from domain.ports.sharepoint_writer import SharePointWriter
 
 # Estados que NO generan ninguna escritura (la línea sigue pendiente / sin dato)
 ESTADOS_IGNORADOS = {"", "PENDIENTE PROCESAR"}
@@ -30,10 +30,14 @@ def clasificar_estado(estado: str):
         return ("procesar", {"eBajaRealizada": "Baja Procesada"})
     # Deuda primero (cubre "OBSERVADO COMO DEUDA PENDIENTE")
     if any(k in eu for k in PALABRAS_DEUDA):
-        return ("deuda", {"eBajaRealizada": "Baja Observada", "Observaciones": e, "eDeudaPendiente": "Con Deuda"})
+        return ("deuda", {
+            "eBajaRealizada": "Baja Observada", "Observaciones": e, "eDeudaPendiente": "Con Deuda",
+        })
     # Port Out: la línea ya no es nuestra -> baja desestimada
     if _es_portout(eu):
-        return ("desestimar", {"eBajaRealizada": "Baja Desestimada", "Observaciones": e or "Línea realizó Port Out"})
+        return ("desestimar", {
+            "eBajaRealizada": "Baja Desestimada", "Observaciones": e or "Línea realizó Port Out",
+        })
     if eu.startswith("OBSERVAD"):
         return ("observar", {"eBajaRealizada": "Baja Observada", "Observaciones": e})
     # Estado fuera de la lista reconocida
@@ -70,7 +74,9 @@ def parsear_excel(file_bytes: bytes, filename: str) -> Dict[str, Any]:
     columnas = list(df.columns)
     col_id = _buscar_columna(columnas, ["id.1", "id", "id sharepoint"])
     col_estado = _buscar_columna(columnas, ["estado"])
-    col_linea = _buscar_columna(columnas, ["linea / codigo hogar", "linea", "nlineacodigohogar", "linea/codigo hogar"])
+    col_linea = _buscar_columna(
+        columnas, ["linea / codigo hogar", "linea", "nlineacodigohogar", "linea/codigo hogar"]
+    )
 
     if not col_id or not col_estado:
         faltan = []

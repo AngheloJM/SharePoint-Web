@@ -1,6 +1,7 @@
 from dataclasses import dataclass, field
-from typing import Optional, Dict, Any
 from datetime import datetime
+from typing import Any, Dict, Optional
+
 
 @dataclass
 class SharePointItem:
@@ -21,7 +22,9 @@ class SharePointItem:
     def estado_baja(self) -> str:
         fields = self.raw_fields
         # Priorizar campos de ejecución
-        val = fields.get("eBajaRealizada") or fields.get("BajaRealizada") or fields.get("Baja_x0020_Realizada")
+        val = (
+            fields.get("eBajaRealizada") or fields.get("BajaRealizada") or fields.get("Baja_x0020_Realizada")
+        )
         return str(val if val is not None else "").strip()
 
     @property
@@ -54,7 +57,7 @@ class SharePointItem:
             try:
                 # SharePoint ISO format: '2023-04-20T12:59:37Z'
                 return datetime.fromisoformat(created.replace("Z", "+00:00"))
-            except:
+            except (ValueError, TypeError, AttributeError):
                 return None
         return None
 
@@ -65,7 +68,7 @@ class SharePointItem:
         if fecha:
             try:
                 return datetime.fromisoformat(fecha.replace("Z", "+00:00"))
-            except:
+            except (ValueError, TypeError, AttributeError):
                 return None
         return None
 

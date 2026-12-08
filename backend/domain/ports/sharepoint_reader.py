@@ -1,6 +1,8 @@
 from abc import ABC, abstractmethod
 from typing import List, Optional
+
 from domain.entities.sharepoint_item import SharePointItem
+
 
 class SharePointReader(ABC):
 

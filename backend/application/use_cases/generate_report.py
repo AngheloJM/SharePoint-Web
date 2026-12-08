@@ -1,8 +1,8 @@
 import logging
 import os
-from domain.ports.sharepoint_reader import SharePointReader
-from domain.ports.report_writer import ReportWriter
 
+from domain.ports.report_writer import ReportWriter
+from domain.ports.sharepoint_reader import SharePointReader
 
 logger = logging.getLogger(__name__)
 class GenerateReportUseCase:
@@ -79,7 +79,10 @@ class GenerateReportUseCase:
         pendientes = [i for i in all_items if i.es_pendiente()]
         procesados = [i for i in all_items if i.es_procesado()]
 
-        logger.info(f"📊 Resumen Optimizado: {len(all_items)} traídos, {len(pendientes)} pendientes, {len(procesados)} procesados.")
+        logger.info(
+            f"📊 Resumen Optimizado: {len(all_items)} traídos, {len(pendientes)} pendientes, "
+            f"{len(procesados)} procesados."
+        )
 
         logger.info("💾 Guardando reporte Excel...")
         self.writer.write(

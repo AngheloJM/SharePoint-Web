@@ -1,6 +1,8 @@
 from abc import ABC, abstractmethod
 from typing import List
+
 from domain.entities.sharepoint_item import SharePointItem
+
 
 class ReportWriter(ABC):
 

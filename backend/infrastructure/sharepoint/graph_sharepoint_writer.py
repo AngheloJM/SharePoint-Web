@@ -1,12 +1,12 @@
 import logging
 import os
+from typing import Any, Dict
+
 import requests
-from typing import Dict, Any
 from dotenv import load_dotenv
 
-from domain.ports.sharepoint_writer import SharePointWriter, SharePointPermissionError
+from domain.ports.sharepoint_writer import SharePointPermissionError, SharePointWriter
 from infrastructure.auth.graph_auth import get_access_token
-
 
 logger = logging.getLogger(__name__)
 load_dotenv()
@@ -49,7 +49,8 @@ class GraphSharePointWriter(SharePointWriter):
         try:
             response.raise_for_status()
         except requests.exceptions.RequestException as e:
-            detalle = getattr(e.response, "text", "") if hasattr(e, "response") and e.response is not None else ""
+            tiene_respuesta = hasattr(e, "response") and e.response is not None
+            detalle = getattr(e.response, "text", "") if tiene_respuesta else ""
             logger.error(f"❌ Error al escribir item {item_id}: {e} | {detalle}")
             raise
 

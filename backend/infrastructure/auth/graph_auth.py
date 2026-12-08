@@ -1,8 +1,8 @@
 import logging
 import os
+
 import requests
 from dotenv import load_dotenv
-
 
 logger = logging.getLogger(__name__)
 load_dotenv()
