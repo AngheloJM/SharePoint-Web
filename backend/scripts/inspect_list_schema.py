@@ -1,12 +1,14 @@
 import os
+
 import requests
 from dotenv import load_dotenv
+
 from infrastructure.auth.graph_auth import get_access_token
 
 load_dotenv()
 
 def debug_list_headers(list_name, list_id):
-    print(f"\n" + "="*50)
+    print("\n" + "="*50)
     print(f"📋 ANALIZANDO: {list_name}")
     print(f"🆔 ID: {list_id}")
     print("="*50)

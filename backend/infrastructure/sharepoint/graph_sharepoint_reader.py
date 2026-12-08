@@ -1,13 +1,13 @@
 import logging
 import os
-import requests
 from typing import List, Optional
+
+import requests
 from dotenv import load_dotenv
 
 from domain.entities.sharepoint_item import SharePointItem
 from domain.ports.sharepoint_reader import SharePointReader
 from infrastructure.auth.graph_auth import get_access_token
-
 
 logger = logging.getLogger(__name__)
 load_dotenv()
@@ -48,7 +48,8 @@ class GraphSharePointReader(SharePointReader):
         headers = {
             "Authorization": f"Bearer {token}",
             "Accept": "application/json",
-            "Prefer": "HonorNonIndexedQueriesWarningMayFailOverTime" # Útil para listas grandes si no hay índices
+            # Útil para listas grandes si no hay índices
+            "Prefer": "HonorNonIndexedQueriesWarningMayFailOverTime",
         }
 
         items = []
@@ -70,7 +71,10 @@ class GraphSharePointReader(SharePointReader):
                     if min_date_threshold:
                         created_val = fields.get("Created") # e.g. 2023-04-20T12:59:37Z
                         if created_val and created_val < min_date_threshold:
-                            logger.warning(f"🛑 Umbral de fecha alcanzado ({min_date_threshold}). Deteniendo descarga en {created_val}.")
+                            logger.warning(
+                                f"🛑 Umbral de fecha alcanzado ({min_date_threshold}). "
+                                f"Deteniendo descarga en {created_val}."
+                            )
                             return items
 
                     items.append(

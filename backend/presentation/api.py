@@ -153,7 +153,11 @@ async def get_items(
                 "title": item.title,
                 "list": item.source_list_display,
                 "created": item.fecha_creacion.isoformat() if item.fecha_creacion else None,
-                "status": "Pendiente" if item.es_pendiente() else "Procesado" if item.es_procesado() else "Desconocido",
+                "status": (
+                    "Pendiente" if item.es_pendiente()
+                    else "Procesado" if item.es_procesado()
+                    else "Desconocido"
+                ),
                 "tipo_baja": item.tipo_baja_display,
                 "phone_number": item.phone_number,
                 "fields": item.raw_fields
@@ -213,7 +217,10 @@ async def carga_masiva_preview(file: UploadFile = File(...)):
         logger.exception("Error al previsualizar carga masiva (%s)", file.filename)
         raise HTTPException(
             status_code=400,
-            detail="No se pudo leer el archivo. Verifica que sea un .xlsx o .csv válido con columnas ID y Estado.",
+            detail=(
+                "No se pudo leer el archivo. Verifica que sea un .xlsx o .csv válido "
+                "con columnas ID y Estado."
+            ),
         )
 
 @app.post("/carga-masiva/aplicar", dependencies=[Depends(get_current_user)])

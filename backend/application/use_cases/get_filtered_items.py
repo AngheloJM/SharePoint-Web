@@ -1,11 +1,10 @@
 import logging
+import os
+import time
 from typing import List, Optional
+
 from domain.entities.sharepoint_item import SharePointItem
 from domain.ports.sharepoint_reader import SharePointReader
-import os
-
-import time
-
 
 logger = logging.getLogger(__name__)
 class GetFilteredItemsUseCase:
@@ -33,7 +32,8 @@ class GetFilteredItemsUseCase:
             if cache_key in self._cache:
                 timestamp, cached_data = self._cache[cache_key]
                 if now - timestamp < self.CACHE_TTL:
-                    logger.info(f"🚀 Sirviendo {len(cached_data)} items desde caché (Edad: {int(now - timestamp)}s)")
+                    edad = int(now - timestamp)
+                    logger.info(f"🚀 Sirviendo {len(cached_data)} items desde caché (Edad: {edad}s)")
                     return cached_data
                 else:
                     logger.info("⌛ Caché expirado. Recargando...")
@@ -81,20 +81,30 @@ class GetFilteredItemsUseCase:
                 f1_parts = ["(fields/eServicio eq 'Móvil' or fields/eServicio eq 'Móvil B2B')"]
                 q1 = " and ".join(f1_parts) + date_filter
                 logger.info(f"🔍 [L1] Intentando OData (T1): {q1}")
-                items = self.reader.get_items(list1_id, "gestion_baja", filter_query=q1, select_query=list1_select, max_items=limit, orderby_query="fields/Created desc", min_date_threshold=min_date_threshold)
+                items = self.reader.get_items(
+                    list1_id, "gestion_baja", filter_query=q1, select_query=list1_select, max_items=limit,
+                    orderby_query="fields/Created desc", min_date_threshold=min_date_threshold,
+                )
             except Exception as e:
                 logger.warning(f"⚠️ Error en T1 L1: {e}. Intentando T2 (solo fechas)...")
                 try:
                     # Intento 2: Solo fechas (Created suele estar indexado por defecto)
                     q2 = date_filter.lstrip(" and ")
                     if q2:
-                        items = self.reader.get_items(list1_id, "gestion_baja", filter_query=q2, select_query=list1_select, max_items=limit, orderby_query="fields/Created desc", min_date_threshold=min_date_threshold)
+                        items = self.reader.get_items(
+                            list1_id, "gestion_baja", filter_query=q2, select_query=list1_select,
+                            max_items=limit, orderby_query="fields/Created desc",
+                            min_date_threshold=min_date_threshold,
+                        )
                     else:
                         raise e # No hay fechas, fallar al siguiente nivel
                 except Exception as e2:
                     logger.warning(f"⚠️ Error en T2 L1: {e2}. T3: Sin filtros (Limitado)...")
                     # Fallback final: bajamos sin filtros pero con un tope para no romper el servidor
-                    items = self.reader.get_items(list1_id, "gestion_baja", select_query=list1_select, max_items=limit, orderby_query="fields/Created desc", min_date_threshold=min_date_threshold)
+                    items = self.reader.get_items(
+                        list1_id, "gestion_baja", select_query=list1_select, max_items=limit,
+                        orderby_query="fields/Created desc", min_date_threshold=min_date_threshold,
+                    )
             
             # Filtrado fino en memoria (siempre se aplica para seguridad)
             if status == "pendiente":
@@ -110,10 +120,17 @@ class GetFilteredItemsUseCase:
             try:
                 q_hogar = "fields/Title ne null" + date_filter
                 logger.info(f"🔍 [L2] Intentando OData: {q_hogar}")
-                items = self.reader.get_items(list2_id, "migracion_post_pre", filter_query=q_hogar, select_query=list2_select, max_items=limit, orderby_query="fields/Created desc", min_date_threshold=min_date_threshold)
+                items = self.reader.get_items(
+                    list2_id, "migracion_post_pre", filter_query=q_hogar, select_query=list2_select,
+                    max_items=limit, orderby_query="fields/Created desc",
+                    min_date_threshold=min_date_threshold,
+                )
             except Exception:
                 logger.warning("⚠️ Falló OData L2. Consultando sin filtros...")
-                items = self.reader.get_items(list2_id, "migracion_post_pre", select_query=list2_select, max_items=limit, orderby_query="fields/Created desc", min_date_threshold=min_date_threshold)
+                items = self.reader.get_items(
+                    list2_id, "migracion_post_pre", select_query=list2_select, max_items=limit,
+                    orderby_query="fields/Created desc", min_date_threshold=min_date_threshold,
+                )
 
             if status == "pendiente":
                 all_items.extend([i for i in items if i.es_pendiente()])

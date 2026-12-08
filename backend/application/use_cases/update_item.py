@@ -1,11 +1,9 @@
 import logging
 import os
-from typing import Dict, Any
+from typing import Any, Dict
 
-from domain.ports.sharepoint_writer import SharePointWriter
 from application.use_cases.get_filtered_items import GetFilteredItemsUseCase
-
-
+from domain.ports.sharepoint_writer import SharePointWriter
 
 logger = logging.getLogger(__name__)
 # Campos editables desde el dashboard y, para los de tipo "choice", sus valores válidos.

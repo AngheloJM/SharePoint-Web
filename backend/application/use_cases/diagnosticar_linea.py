@@ -1,10 +1,9 @@
 import logging
 import os
 from typing import List
+
 from domain.entities.sharepoint_item import SharePointItem
 from domain.ports.sharepoint_reader import SharePointReader
-
-
 
 logger = logging.getLogger(__name__)
 class DiagnosticarUseCase:

@@ -1,8 +1,9 @@
 import logging
+
 import pandas as pd
+
 from domain.entities.sharepoint_item import SharePointItem
 from domain.ports.report_writer import ReportWriter
-
 
 logger = logging.getLogger(__name__)
 class ExcelReportWriter(ReportWriter):
@@ -37,14 +38,22 @@ class ExcelReportWriter(ReportWriter):
             # 2. Resumen de Ejecuciones (Procesados)
             if not df_procesados.empty:
                 # Agrupar por Día y Mes
-                ejecuciones = df_procesados.groupby(["Fecha Creación", "Mes"]).size().reset_index(name="Total general")
+                ejecuciones = (
+                    df_procesados.groupby(["Fecha Creación", "Mes"]).size().reset_index(name="Total general")
+                )
                 ejecuciones.rename(columns={"Fecha Creación": "Fechas / Día"}, inplace=True)
                 ejecuciones.to_excel(writer, sheet_name="Dashboard", startrow=2, startcol=5, index=False)
 
             # 3. Resumen de Pendientes
             if not df_pendientes.empty:
-                pendientes_resumen = df_pendientes.groupby(["Fecha Creación", "Lista"]).size().reset_index(name="Total general")
-                pendientes_resumen.rename(columns={"Fecha Creación": "Fecha de Envío", "Lista": "Cantidades por Listas"}, inplace=True)
+                pendientes_resumen = (
+                    df_pendientes.groupby(["Fecha Creación", "Lista"]).size()
+                    .reset_index(name="Total general")
+                )
+                pendientes_resumen.rename(
+                    columns={"Fecha Creación": "Fecha de Envío", "Lista": "Cantidades por Listas"},
+                    inplace=True,
+                )
                 pendientes_resumen.to_excel(writer, sheet_name="Dashboard", startrow=15, index=False)
 
             # Opcional: Mantener los datos crudos en hojas separadas si se desea, 
