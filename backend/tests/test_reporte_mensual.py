@@ -1,6 +1,8 @@
 """Tests del reporte mensual: qué gestiones entran al mes y cómo se agregan.
 Datos simulados (no son líneas reales)."""
-from application.use_cases.reporte_mensual import construir_reporte, normalizar
+from datetime import date
+
+from application.use_cases.reporte_mensual import construir_reporte, normalizar, rango_de_mes
 from domain.entities.sharepoint_item import SharePointItem
 
 
@@ -57,7 +59,7 @@ def test_resumen_cuenta_solo_gestiones_del_mes():
         l2(4, BajaRealizada="Baja Procesada", **{FIN_L2: "2026-10-31T15:00:00Z"}),  # octubre
         l1(5, Modified="2026-11-05T15:00:00Z", Created="2026-11-05T15:00:00Z"),  # pendiente: no es gestión
     ]
-    hojas = construir_reporte([normalizar(i) for i in items], 2026, 11)
+    hojas = construir_reporte([normalizar(i) for i in items], *rango_de_mes(2026, 11))
     res = hojas["Resumen"].set_index("Baja Realizada")
     assert res.loc["Baja Procesada", "Cantidad"] == 2
     assert res.loc["Baja Observada", "Cantidad"] == 1
@@ -70,7 +72,24 @@ def test_resumen_cuenta_solo_gestiones_del_mes():
 
 
 def test_mes_sin_datos_no_falla():
-    hojas = construir_reporte([], 2026, 11)
+    hojas = construir_reporte([], *rango_de_mes(2026, 11))
     assert list(hojas) == [
         "Resumen", "Por lista y tipo", "Por día", "Observaciones", "Ingresos", "Detalle gestiones",
     ]
+
+
+def test_rango_de_mes_incluye_ultimo_dia():
+    assert rango_de_mes(2026, 2) == (date(2026, 2, 1), date(2026, 2, 28))
+    assert rango_de_mes(2024, 2)[1] == date(2024, 2, 29)
+
+
+def test_rango_de_fechas_incluye_ambos_extremos():
+    items = [
+        l2(1, BajaRealizada="Baja Procesada", **{FIN_L2: "2026-11-10T15:00:00Z"}),  # desde
+        l2(2, BajaRealizada="Baja Procesada", **{FIN_L2: "2026-11-12T23:00:00Z"}),  # hasta (19:00 BO)
+        l2(3, BajaRealizada="Baja Procesada", **{FIN_L2: "2026-11-13T03:00:00Z"}),  # 12/11 23:00 BO
+        l2(4, BajaRealizada="Baja Procesada", **{FIN_L2: "2026-11-13T05:00:00Z"}),  # 13/11 01:00 BO: fuera
+        l2(5, BajaRealizada="Baja Procesada", **{FIN_L2: "2026-11-09T15:00:00Z"}),  # antes: fuera
+    ]
+    hojas = construir_reporte([normalizar(i) for i in items], date(2026, 11, 10), date(2026, 11, 12))
+    assert sorted(hojas["Detalle gestiones"]["ID"]) == ["1", "2", "3"]

@@ -123,15 +123,7 @@ const App = () => {
       )}
 
       {reporte.showReporte && (
-        <ReporteMensualModal
-          periodo={reporte.periodo}
-          setPeriodo={reporte.setPeriodo}
-          loading={reporte.reporteLoading}
-          error={reporte.reporteError}
-          listo={reporte.reporteListo}
-          onDescargar={reporte.descargarReporte}
-          onClose={reporte.closeReporte}
-        />
+        <ReporteMensualModal r={reporte} />
       )}
 
       <Footer />

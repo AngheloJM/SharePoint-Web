@@ -102,4 +102,9 @@ export const api = {
   reporteMensual(token, anio, mes) {
     return download(`/reportes/mensual?anio=${anio}&mes=${mes}`, token);
   },
+  /** desde/hasta en 'YYYY-MM-DD', ambos incluidos. */
+  reporteRango(token, desde, hasta) {
+    const q = new URLSearchParams({ desde, hasta });
+    return download(`/reportes/rango?${q}`, token);
+  },
 };
