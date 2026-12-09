@@ -1,16 +1,17 @@
-"""Reporte mensual de gestiones de baja (Lista 1 + Lista 2).
+"""Reporte de gestiones de baja (Lista 1 + Lista 2) para un mes o un rango de fechas.
 
-Una gestión cuenta en el mes según su FECHA DE GESTIÓN, en hora de Bolivia (UTC-4):
+Una gestión cuenta en el período según su FECHA DE GESTIÓN, en hora de Bolivia (UTC-4):
   1. Fecha y Hora Fin Ejecución Baja_RPA (la puso el RPA al terminar), si no
   2. Fecha y Hora Observación Baja_RPA, si no
   3. Modified (gestiones marcadas a mano: dashboard, carga masiva, SharePoint).
-Los INGRESOS del mes se cuentan por fecha de creación.
+Los INGRESOS del período se cuentan por fecha de creación.
 
 construir_reporte() es pura (sin red ni Excel) para poder probarla; el caso de uso solo
 trae los datos de SharePoint y la llama.
 """
+import calendar
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
 import pandas as pd
@@ -116,9 +117,18 @@ def normalizar(item: SharePointItem) -> Dict[str, Any]:
     }
 
 
-def _en_mes(serie: pd.Series, anio: int, mes: int) -> pd.Series:
+MAX_DIAS_RANGO = 366
+
+
+def rango_de_mes(anio: int, mes: int) -> tuple:
+    """Primer y último día del mes."""
+    return date(anio, mes, 1), date(anio, mes, calendar.monthrange(anio, mes)[1])
+
+
+def _en_rango(serie: pd.Series, desde: date, hasta: date) -> pd.Series:
+    """Fechas (hora Bolivia) dentro de [desde, hasta], ambos días incluidos."""
     s = pd.to_datetime(serie)
-    return (s.dt.year == anio) & (s.dt.month == mes)
+    return (s >= pd.Timestamp(desde)) & (s < pd.Timestamp(hasta) + pd.Timedelta(days=1))
 
 
 def _con_total(df: pd.DataFrame, etiqueta_col: str) -> pd.DataFrame:
@@ -132,7 +142,7 @@ def _con_total(df: pd.DataFrame, etiqueta_col: str) -> pd.DataFrame:
     return out
 
 
-def construir_reporte(registros: List[Dict[str, Any]], anio: int, mes: int) -> Dict[str, pd.DataFrame]:
+def construir_reporte(registros: List[Dict[str, Any]], desde: date, hasta: date) -> Dict[str, pd.DataFrame]:
     """Devuelve las hojas del reporte (nombre → DataFrame), en orden."""
     df = pd.DataFrame(registros)
     if df.empty:
@@ -141,8 +151,8 @@ def construir_reporte(registros: List[Dict[str, Any]], anio: int, mes: int) -> D
                                    "Fin Ejecución RPA", "Fecha Gestión", "Origen Fecha Gestión",
                                    "Duración RPA (min)", "Espera hasta RPA (h)", "_ingreso"])
 
-    gest = df[(df["Baja Realizada"] != "") & _en_mes(df["Fecha Gestión"], anio, mes)].copy()
-    ingr = df[df["_ingreso"].astype(bool) & _en_mes(df["Creado"], anio, mes)].copy()
+    gest = df[(df["Baja Realizada"] != "") & _en_rango(df["Fecha Gestión"], desde, hasta)].copy()
+    ingr = df[df["_ingreso"].astype(bool) & _en_rango(df["Creado"], desde, hasta)].copy()
     hojas: Dict[str, pd.DataFrame] = {}
 
     # 1. Resumen por estado
@@ -188,7 +198,7 @@ def construir_reporte(registros: List[Dict[str, Any]], anio: int, mes: int) -> D
              .sort_values(["Baja Realizada", "Cantidad"], ascending=[True, False]))
     hojas["Observaciones"] = _con_total(obs_t, "Baja Realizada")
 
-    # 5. Ingresos del mes (por fecha de creación) y su situación actual
+    # 5. Ingresos del período (por fecha de creación) y su situación actual
     if len(ingr):
         ingr["Día"] = pd.to_datetime(ingr["Creado"]).dt.date.astype(str)
         ingr["Situación actual"] = ingr["Baja Realizada"].replace("", "Pendiente")
@@ -200,7 +210,7 @@ def construir_reporte(registros: List[Dict[str, Any]], anio: int, mes: int) -> D
     else:
         hojas["Ingresos"] = pd.DataFrame(columns=["Día", "Lista", "Total ingresos"])
 
-    # 6. Detalle de gestiones del mes
+    # 6. Detalle de gestiones del período
     detalle = gest.drop(columns=["_ingreso", "Día"], errors="ignore").sort_values("Fecha Gestión")
     hojas["Detalle gestiones"] = detalle.reset_index(drop=True)
     return hojas
@@ -213,10 +223,17 @@ class ReporteMensualUseCase:
     def execute(self, anio: int, mes: int) -> Dict[str, pd.DataFrame]:
         if not (1 <= mes <= 12) or not (2020 <= anio <= 2100):
             raise ValueError("Mes o año inválido.")
-        # Todo lo gestionado o creado en el mes tiene Modified >= inicio del mes.
+        return self.execute_rango(*rango_de_mes(anio, mes))
+
+    def execute_rango(self, desde: date, hasta: date) -> Dict[str, pd.DataFrame]:
+        if desde > hasta:
+            raise ValueError("La fecha 'desde' no puede ser posterior a 'hasta'.")
+        if (hasta - desde).days >= MAX_DIAS_RANGO:
+            raise ValueError(f"El rango no puede superar {MAX_DIAS_RANGO} días.")
+        # Todo lo gestionado o creado en el rango tiene Modified >= su primer día.
         # Se pide desde un día antes para no perder nada por la diferencia horaria.
-        desde = (datetime(anio, mes, 1) - timedelta(days=1)).strftime("%Y-%m-%dT00:00:00Z")
-        filtro = f"fields/Modified ge '{desde}'"
+        inicio = (desde - timedelta(days=1)).strftime("%Y-%m-%dT00:00:00Z")
+        filtro = f"fields/Modified ge '{inicio}'"
 
         registros: List[Dict[str, Any]] = []
         for env, fuente in (("SP_LIST_ID", "gestion_baja"), ("SP_LIST_ID_2", "migracion_post_pre")):
@@ -230,4 +247,4 @@ class ReporteMensualUseCase:
             items = self.reader.get_items(list_id, fuente, filter_query=filtro,
                                           select_query=select, max_items=500_000)
             registros.extend(normalizar(i) for i in items)
-        return construir_reporte(registros, anio, mes)
+        return construir_reporte(registros, desde, hasta)

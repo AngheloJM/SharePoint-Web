@@ -1,6 +1,6 @@
 import logging
 import os
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any, Dict, List, Optional
 
 import uvicorn
@@ -14,7 +14,7 @@ from pydantic import BaseModel
 from application.use_cases.carga_masiva import CargaMasivaUseCase, parsear_excel
 from application.use_cases.diagnosticar_linea import DiagnosticarUseCase
 from application.use_cases.get_filtered_items import GetFilteredItemsUseCase
-from application.use_cases.reporte_mensual import MESES, ReporteMensualUseCase
+from application.use_cases.reporte_mensual import MAX_DIAS_RANGO, MESES, ReporteMensualUseCase
 from application.use_cases.update_item import UpdateItemUseCase, ValidacionError
 from domain.ports.sharepoint_writer import SharePointPermissionError
 from infrastructure.reports.excel_reporte_mensual import escribir_reporte_mensual
@@ -237,26 +237,52 @@ async def carga_masiva_aplicar(
         logger.exception("Error al aplicar carga masiva")
         raise HTTPException(status_code=500, detail="Error interno al aplicar la carga masiva.")
 
+XLSX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
+def _xlsx(contenido: bytes, nombre: str) -> Response:
+    return Response(content=contenido, media_type=XLSX_MEDIA_TYPE,
+                    headers={"Content-Disposition": f'attachment; filename="{nombre}"'})
+
+
+# Funciones síncronas a propósito: FastAPI las corre en un hilo aparte y la consulta
+# (1-2 min) no bloquea al resto de la API.
 @app.get("/reportes/mensual", dependencies=[Depends(get_current_user)])
 def reporte_mensual(
     anio: int = Query(..., ge=2020, le=2100),
     mes: int = Query(..., ge=1, le=12),
     reader: GraphSharePointReader = Depends(get_reader),
 ):
-    # Función síncrona a propósito: FastAPI la corre en un hilo aparte y la consulta
-    # (1-2 min) no bloquea al resto de la API.
     try:
         hojas = ReporteMensualUseCase(reader).execute(anio, mes)
         contenido = escribir_reporte_mensual(hojas, f"Reporte mensual de bajas — {MESES[mes - 1]} {anio}")
     except Exception:
         logger.exception("Error al generar el reporte mensual %s-%s", anio, mes)
         raise HTTPException(status_code=500, detail="Error interno al generar el reporte mensual.")
-    nombre = f"reporte_mensual_bajas_{anio}-{mes:02d}.xlsx"
-    return Response(
-        content=contenido,
-        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        headers={"Content-Disposition": f'attachment; filename="{nombre}"'},
-    )
+    return _xlsx(contenido, f"reporte_mensual_bajas_{anio}-{mes:02d}.xlsx")
+
+
+@app.get("/reportes/rango", dependencies=[Depends(get_current_user)])
+def reporte_rango(
+    desde: date = Query(..., description="Primer día (YYYY-MM-DD), incluido"),
+    hasta: date = Query(..., description="Último día (YYYY-MM-DD), incluido"),
+    reader: GraphSharePointReader = Depends(get_reader),
+):
+    if desde > hasta:
+        raise HTTPException(status_code=422, detail="La fecha 'desde' no puede ser posterior a 'hasta'.")
+    if (hasta - desde).days >= MAX_DIAS_RANGO:
+        raise HTTPException(status_code=422, detail=f"El rango no puede superar {MAX_DIAS_RANGO} días.")
+    if desde.year < 2020:
+        raise HTTPException(status_code=422, detail="Fecha 'desde' inválida.")
+    try:
+        hojas = ReporteMensualUseCase(reader).execute_rango(desde, hasta)
+        titulo = f"Reporte de bajas — {desde:%d/%m/%Y} al {hasta:%d/%m/%Y}"
+        contenido = escribir_reporte_mensual(hojas, titulo)
+    except Exception:
+        logger.exception("Error al generar el reporte %s a %s", desde, hasta)
+        raise HTTPException(status_code=500, detail="Error interno al generar el reporte.")
+    return _xlsx(contenido, f"reporte_bajas_{desde:%Y-%m-%d}_a_{hasta:%Y-%m-%d}.xlsx")
+
 
 @app.get("/health")
 async def health():
