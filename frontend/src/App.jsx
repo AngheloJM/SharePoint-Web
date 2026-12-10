@@ -80,6 +80,7 @@ const App = () => {
         onEditItem={openEditModal}
         currentPage={itemsState.currentPage}
         totalPages={itemsState.totalPages}
+        lastUpdated={itemsState.lastUpdated}
       />
 
       {editingItem && (
