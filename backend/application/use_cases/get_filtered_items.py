@@ -51,9 +51,12 @@ class GetFilteredItemsUseCase:
         list1_select = (
             "Title,eServicio,eRetencionEfectiva,eTipoGestion,eFormularioPendiente,"
             "eDeudaPendiente,eRegularizadoCompleto,eBajaRealizada,eTipoBaja,eEstado,Created,Modified,"
-            "nLineaCodigoHogar,Observaciones"
+            "nLineaCodigoHogar,Observaciones,sOTRS,Fecha_x0020_y_x0020_Hora_x0020_F"
         )
-        list2_select = "Title,BajaRealizada,TipodeBaja,Created,Modified"
+        list2_select = (
+            "Title,BajaRealizada,TipodeBaja,Created,Modified,DeudaPendiente,eTipoNegocio,Observaciones,"
+            "FechayHoraFinEjecuci_x00f3_nBaja"
+        )
 
         # Filtro de fecha para OData (Solo To Date)
         # OPTIMIZACIÓN: NO enviamos from_date al servidor. 

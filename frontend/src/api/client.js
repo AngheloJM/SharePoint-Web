@@ -43,9 +43,13 @@ async function request(path, { method = 'GET', token, body, isFormData = false }
 }
 
 /** Descarga un archivo (blob) autenticado; devuelve { blob, filename }. */
-async function download(path, token) {
+async function download(path, token, { method = 'GET', json } = {}) {
+  const headers = token ? { Authorization: `Bearer ${token}` } : {};
+  if (json !== undefined) headers['Content-Type'] = 'application/json';
   const response = await fetch(`${BASE_URL}${path}`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    method,
+    headers,
+    body: json !== undefined ? JSON.stringify(json) : undefined,
   });
   if (response.status === 401 && token) {
     unauthorizedHandler();
@@ -103,6 +107,10 @@ export const api = {
 
   reporteMensual(token, anio, mes) {
     return download(`/reportes/mensual?anio=${anio}&mes=${mes}`, token);
+  },
+  /** Excel con las filas filtradas de la tabla: { filas: [...], filtros: 'texto' }. */
+  exportarGestiones(token, body) {
+    return download('/exportar/gestiones', token, { method: 'POST', json: body });
   },
   /** desde/hasta en 'YYYY-MM-DD', ambos incluidos. */
   reporteRango(token, desde, hasta) {

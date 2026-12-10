@@ -9,13 +9,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from jose import JWTError, jwt
 from passlib.context import CryptContext
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from application.use_cases.carga_masiva import CargaMasivaUseCase, parsear_excel
 from application.use_cases.diagnosticar_linea import DiagnosticarUseCase
 from application.use_cases.diagnosticar_linea import detalle as detalle_diagnostico
+from application.use_cases.exportar_gestiones import MAX_FILAS, construir_exportacion
 from application.use_cases.get_filtered_items import GetFilteredItemsUseCase
-from application.use_cases.reporte_mensual import MAX_DIAS_RANGO, MESES, ReporteMensualUseCase
+from application.use_cases.reporte_mensual import MAX_DIAS_RANGO, MESES, TZ_BOLIVIA, ReporteMensualUseCase
 from application.use_cases.update_item import UpdateItemUseCase, ValidacionError
 from domain.ports.sharepoint_writer import SharePointPermissionError
 from infrastructure.reports.excel_reporte_mensual import escribir_reporte_mensual
@@ -72,6 +73,8 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    # Sin esto el navegador no deja leer el nombre del archivo de las descargas (otro origen).
+    expose_headers=["Content-Disposition"],
 )
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
@@ -277,6 +280,24 @@ def reporte_rango(
         logger.exception("Error al generar el reporte %s a %s", desde, hasta)
         raise HTTPException(status_code=500, detail="Error interno al generar el reporte.")
     return _xlsx(contenido, f"reporte_bajas_{desde:%Y-%m-%d}_a_{hasta:%Y-%m-%d}.xlsx")
+
+
+class ExportarGestionesBody(BaseModel):
+    filas: List[Dict[str, Any]] = Field(..., max_length=MAX_FILAS)
+    filtros: str = Field("", max_length=300)
+
+
+@app.post("/exportar/gestiones", dependencies=[Depends(get_current_user)])
+def exportar_gestiones(body: ExportarGestionesBody):
+    """Excel con las filas que el usuario tiene filtradas en la tabla (no consulta SharePoint)."""
+    try:
+        hojas = construir_exportacion(body.filas, body.filtros)
+        ahora = datetime.now(TZ_BOLIVIA)
+        contenido = escribir_reporte_mensual(hojas, f"Gestiones exportadas — {ahora:%d/%m/%Y %H:%M}")
+    except Exception:
+        logger.exception("Error al exportar %s gestiones", len(body.filas))
+        raise HTTPException(status_code=500, detail="Error interno al exportar las gestiones.")
+    return _xlsx(contenido, f"gestiones_{ahora:%Y-%m-%d_%H%M}.xlsx")
 
 
 @app.get("/health")
