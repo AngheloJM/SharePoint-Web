@@ -1,12 +1,17 @@
 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap');
 
+/* ===== Paleta «Grafito + Medianoche» =====
+ * Oscuro: azul medianoche profundo. Claro: gris grafito (sin blanco puro) con menú lateral
+ * medianoche. Contrastes de texto ≥ 4,5:1 sobre las tarjetas; series L1/L2 validadas aparte.
+ */
+
 /* ===== Tema oscuro (por defecto) ===== */
 :root,
 :root[data-theme="dark"] {
-  --primary: #3b82f6;
-  --primary-hover: #2563eb;
-  --primary-soft: rgba(59, 130, 246, 0.15);
-  --primary-glow: rgba(59, 130, 246, 0.30);
+  --primary: #3a7bf0;
+  --primary-hover: #2f6ee0;
+  --primary-soft: rgba(58, 123, 240, 0.16);
+  --primary-glow: rgba(58, 123, 240, 0.32);
   --secondary: #0ea5e9;
   --accent: #22c55e;
   --success: #22c55e;
@@ -14,39 +19,62 @@
   --danger: #f87171;
   --danger-soft: rgba(248, 113, 113, 0.12);
 
-  --background: #0f172a;
-  --surface: rgba(255, 255, 255, 0.04);
-  --surface-hover: rgba(255, 255, 255, 0.08);
-  --border: rgba(255, 255, 255, 0.10);
-  --text-main: #f1f5f9;
-  --text-dim: #94a3b8;
-  --text-dark: #64748b;
-  --shadow-subtle: 0 4px 12px rgba(0, 0, 0, 0.25);
-  --shadow-premium: 0 20px 40px rgba(0, 0, 0, 0.45);
+  --background: #070b14;
+  --surface: #0e1524;
+  --surface-hover: #141d31;
+  --border: #1e2a40;
+  --text-main: #e6edf3;
+  --text-dim: #9aa7ba;
+  --text-dark: #7a879b;
+  --shadow-subtle: 0 4px 14px rgba(0, 0, 0, 0.40);
+  --shadow-premium: 0 20px 40px rgba(0, 0, 0, 0.60);
+
+  --sidebar-bg: #04070d;
+  --control-bg: #0a1020;
+  --card-solid: #0e1524;
+  --thead-bg: #0a1020;
 }
 
 /* ===== Tema claro ===== */
 :root[data-theme="light"] {
-  --primary: #2563eb;
-  --primary-hover: #1d4ed8;
-  --primary-soft: rgba(37, 99, 235, 0.10);
-  --primary-glow: rgba(37, 99, 235, 0.20);
-  --secondary: #0284c7;
-  --accent: #16a34a;
-  --success: #16a34a;
-  --warning: #d97706;
+  --primary: #1d5fd6;
+  --primary-hover: #174fb5;
+  --primary-soft: rgba(29, 95, 214, 0.12);
+  --primary-glow: rgba(29, 95, 214, 0.22);
+  --secondary: #0369a1;
+  --accent: #15803d;
+  --success: #15803d;
+  --warning: #b45309;
   --danger: #dc2626;
   --danger-soft: rgba(220, 38, 38, 0.10);
 
-  --background: #f1f5f9;
-  --surface: rgba(255, 255, 255, 0.75);
-  --surface-hover: #ffffff;
-  --border: rgba(15, 23, 42, 0.12);
+  --background: #e3e7ed;
+  --surface: #f1f3f6;
+  --surface-hover: #f8f9fb;
+  --border: rgba(15, 23, 42, 0.13);
   --text-main: #0f172a;
-  --text-dim: #475569;
-  --text-dark: #64748b;
-  --shadow-subtle: 0 4px 12px rgba(15, 23, 42, 0.06);
-  --shadow-premium: 0 20px 40px rgba(15, 23, 42, 0.12);
+  --text-dim: #3e4a5c;
+  --text-dark: #556274;
+  --shadow-subtle: 0 2px 10px rgba(15, 23, 42, 0.07);
+  --shadow-premium: 0 16px 36px rgba(15, 23, 42, 0.14);
+
+  --sidebar-bg: #0e1524;
+  --control-bg: #f8f9fb;
+  --card-solid: #f1f3f6;
+  --thead-bg: #e3e7ed;
+}
+
+/* Menú lateral medianoche también en el tema claro: sus textos usan tonos para fondo oscuro. */
+:root[data-theme="light"] .sidebar {
+  --text-main: #f0f3f6;
+  --text-dim: #a8b1bd;
+  --text-dark: #8a94a1;
+  --border: rgba(255, 255, 255, 0.08);
+  --surface-hover: rgba(255, 255, 255, 0.07);
+  --primary: #6ea8ff;
+  --primary-soft: rgba(110, 168, 255, 0.16);
+  --primary-glow: rgba(110, 168, 255, 0.30);
+  color-scheme: dark;
 }
 
 * {
@@ -86,7 +114,7 @@ body {
 
 .glass-interactive:hover {
   background: var(--surface-hover);
-  border-color: rgba(255, 255, 255, 0.15);
+  border-color: color-mix(in srgb, var(--primary) 35%, var(--border));
   transform: translateY(-2px);
   box-shadow: var(--shadow-premium);
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
@@ -1348,14 +1376,14 @@ textarea.modal-input {
 }
 
 /* ===== Tema claro: ventanas opacas y campos claros (antes quedaban grises) ===== */
-:root[data-theme="light"] .modal-card { background: #f8fafc; }
+:root[data-theme="light"] .modal-card { background: var(--card-solid); }
 :root[data-theme="light"] .modal-input {
-  background: #ffffff;
+  background: var(--control-bg);
   color: var(--text-main);
 }
-:root[data-theme="light"] .modal-input:focus { background: #ffffff; }
+:root[data-theme="light"] .modal-input:focus { background: var(--control-bg); }
 :root[data-theme="light"] .modal-input::placeholder { color: var(--text-dark); }
-:root[data-theme="light"] .dg-table thead th { background: #eef2f7; }
+.dg-table thead th { background: var(--thead-bg); }
 .dg-table td.dg-td-fecha { white-space: nowrap; }
 @media (max-width: 480px) {
   .dg-search .rp-tabs button { font-size: 0.75rem; padding: 0.55rem 0.4rem; gap: 0.3rem; }
@@ -1502,7 +1530,7 @@ textarea.modal-input {
 /* Tema claro: controles que quedaban grises */
 :root[data-theme="light"] .segmented-control,
 :root[data-theme="light"] .premium-input {
-  background: #ffffff;
+  background: var(--control-bg);
   color: var(--text-main);
 }
 :root[data-theme="light"] .segmented-control button:not(.active) { color: var(--text-dim); }
@@ -1635,13 +1663,13 @@ textarea.modal-input {
   flex-direction: column;
   gap: 0.5rem;
   padding: 1.25rem 0.85rem;
-  background: color-mix(in srgb, var(--background) 88%, #000 12%);
+  background: var(--sidebar-bg);
   border-right: 1px solid var(--border);
   backdrop-filter: blur(14px);
   transition: width 0.25s ease, transform 0.25s ease;
   overflow: hidden;
 }
-:root[data-theme="light"] .sidebar { background: #ffffff; }
+
 .sidebar.colapsado { width: var(--sidebar-w-min); }
 .sidebar-brand { display: flex; align-items: center; gap: 0.75rem; padding: 0.25rem 0.35rem 1.25rem; border-bottom: 1px solid var(--border); margin-bottom: 0.5rem; }
 .sidebar-logo {
