@@ -62,7 +62,11 @@ Cargar Excel y Reportes.
   la tiene (marcada a mano), por su última modificación. Hora de Bolivia (UTC-4).
 - **Exportar Excel** de la tabla (`POST /exportar/gestiones`): descarga todas las filas que se ven con
   los filtros actuales (no solo la página), con hojas Gestiones, Resumen y Filtros.
-- **Tema claro/oscuro** (sigue el sistema, recordado por navegador) y diseño responsive.
+- **Tema claro/oscuro** con la paleta «Grafito + Medianoche»: oscuro azul medianoche profundo y claro
+  gris grafito con menú lateral oscuro. Sigue el sistema, se recuerda por navegador y es responsive.
+
+> Ideas y mejoras planificadas (reporte mensual automático, IA sobre observaciones, alertas…):
+> ver [IDEAS_A_FUTURO.md](IDEAS_A_FUTURO.md).
 
 ## 🔐 Autenticación
 
