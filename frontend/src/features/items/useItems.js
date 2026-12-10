@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { api } from '../../api/client';
+import { describirFiltros, filaExportable } from './exportar';
 
 const PAGE_SIZE = 100;
 
@@ -10,6 +11,7 @@ export function useItems(token) {
   const [hasSearched, setHasSearched] = useState(false);
   const [elapsedTime, setElapsedTime] = useState(0);
   const [lastUpdated, setLastUpdated] = useState(null);
+  const [exporting, setExporting] = useState(false);
 
   const [statusFilter, setStatusFilter] = useState('pendiente');
   const [fromDate, setFromDate] = useState('');
@@ -102,6 +104,28 @@ export function useItems(token) {
     };
   }, [items, searchTerm, listFilter, fromDate, toDate, sortConfig]);
 
+  /** Descarga en Excel todas las filas filtradas (no solo la página visible). */
+  const exportarExcel = useCallback(async () => {
+    if (!filteredAndSortedItems.length) return;
+    setExporting(true);
+    try {
+      const { blob, filename } = await api.exportarGestiones(token, {
+        filas: filteredAndSortedItems.map(filaExportable),
+        filtros: describirFiltros({ statusFilter, fromDate, toDate, listFilter, searchTerm }),
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setExporting(false);
+    }
+  }, [token, filteredAndSortedItems, statusFilter, fromDate, toDate, listFilter, searchTerm]);
+
   const clearFilters = useCallback(() => {
     setFromDate('');
     setToDate('');
@@ -143,6 +167,8 @@ export function useItems(token) {
     filteredAndSortedItems,
     stats,
     lastUpdated,
+    exporting,
+    exportarExcel,
     fetchItems,
     clearFilters,
     reset,

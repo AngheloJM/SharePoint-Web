@@ -49,6 +49,8 @@ El backend no sabe nada del frontend: solo expone JSON. El frontend solo conoce 
   (Lista 1 + Lista 2) por estado, lista, tipo de baja y B2B/B2C, por día, observaciones, ingresos
   del período y detalle. Una gestión cuenta en el período por su *Fecha y Hora Fin Ejecución Baja_RPA*; si no
   la tiene (marcada a mano), por su última modificación. Hora de Bolivia (UTC-4).
+- **Exportar Excel** de la tabla (`POST /exportar/gestiones`): descarga todas las filas que se ven con
+  los filtros actuales (no solo la página), con hojas Gestiones, Resumen y Filtros.
 - **Tema claro/oscuro** (sigue el sistema, recordado por navegador) y diseño responsive.
 
 ## 🔐 Autenticación

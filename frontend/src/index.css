@@ -1639,3 +1639,29 @@ textarea.modal-input {
   transform: translateY(-1px);
 }
 .table-icon-btn:disabled { background: transparent; border-color: transparent; opacity: 0.35; }
+
+/* Botón Exportar Excel del encabezado de la tabla */
+.btn-export {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--success) 45%, transparent);
+  background: color-mix(in srgb, var(--success) 12%, transparent);
+  color: var(--success);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.15s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+.btn-export:hover:not(:disabled) {
+  background: var(--success);
+  color: #fff;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--success) 35%, transparent);
+}
+.btn-export:active:not(:disabled) { transform: scale(0.96); }
+.btn-export:disabled { opacity: 0.4; cursor: not-allowed; }

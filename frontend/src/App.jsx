@@ -81,6 +81,8 @@ const App = () => {
         currentPage={itemsState.currentPage}
         totalPages={itemsState.totalPages}
         lastUpdated={itemsState.lastUpdated}
+        exporting={itemsState.exporting}
+        onExportar={itemsState.exportarExcel}
       />
 
       {editingItem && (

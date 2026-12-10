@@ -1,4 +1,4 @@
-import { ListTodo, Search, Clock, ChevronRight, Pencil, Filter } from 'lucide-react';
+import { ListTodo, Search, Clock, ChevronRight, Pencil, Filter, Download, RefreshCw } from 'lucide-react';
 import SortIcon from '../../components/ui/SortIcon';
 
 const LIST_FILTER_OPTIONS = [
@@ -25,6 +25,8 @@ export default function ResultsTable({
   currentPage,
   totalPages,
   lastUpdated,
+  exporting,
+  onExportar,
 }) {
   return (
     <div className="glass overflow-hidden animate-in">
@@ -86,6 +88,15 @@ export default function ResultsTable({
             <div className="table-chip">
               <strong className="tabular-nums">{filteredAndSortedItems.length.toLocaleString('es-BO')}</strong> registros
             </div>
+            <button
+              onClick={onExportar}
+              disabled={exporting || filteredAndSortedItems.length === 0}
+              className="btn-export"
+              title="Descargar en Excel todas las filas filtradas (no solo esta página)"
+            >
+              {exporting ? <RefreshCw size={14} className="animate-spin" /> : <Download size={14} />}
+              {exporting ? 'Exportando…' : 'Exportar Excel'}
+            </button>
             {lastUpdated && (
               <div className="table-chip" title="Hora de la última consulta a SharePoint">
                 <Clock size={12} /> Actualizado {lastUpdated.toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit' })}
