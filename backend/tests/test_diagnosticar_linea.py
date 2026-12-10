@@ -41,8 +41,9 @@ def test_modo_linea_busca_en_ambas_listas_por_su_campo_de_linea():
     reader = FakeReader({"gestion_baja": [L1], "migracion_post_pre": [L2]})
     res = DiagnosticarUseCase(reader).execute("70000000", "linea")
     assert [i.id for i in res] == ["10"]  # L2 tiene ID 70000000 pero su línea es otra
-    assert all(c[0] == "linea" for c in reader.llamadas)
     assert ("linea", "migracion_post_pre", "fields/Title eq '70000000'") in reader.llamadas
+    # Solo se relee por ID lo encontrado por línea (L1), no se busca el número como ID.
+    assert [c for c in reader.llamadas if c[0] == "id"] == [("id", "gestion_baja")]
 
 
 def test_modo_id_no_busca_por_linea():
@@ -88,3 +89,21 @@ def test_etiqueta_decodifica_nombres_internos():
 def test_todos_los_campos_muestra_fechas_en_hora_bolivia():
     campos = {c["campo"]: c["valor"] for c in detalle(L1)["campos"]}
     assert campos["Created"] == "01/11/2026 08:00"
+
+
+def test_busqueda_por_linea_relee_cada_item_por_id_para_traer_lo_ultimo():
+    viejo = SharePointItem("10", "", {"nLineaCodigoHogar": "70000000", "eBajaRealizada": ""}, "gestion_baja")
+    nuevo = SharePointItem("10", "", {"nLineaCodigoHogar": "70000000", "eBajaRealizada": "Baja Procesada"},
+                           "gestion_baja")
+
+    class ReaderConCopiaAtrasada(FakeReader):
+        def get_items(self, list_id, source, filter_query="", **kw):
+            self.llamadas.append(("linea", source, filter_query))
+            return [viejo] if source == "gestion_baja" else []
+
+        def get_item_by_id(self, list_id, source, item_id):
+            self.llamadas.append(("id", source))
+            return nuevo if (source, item_id) == ("gestion_baja", "10") else None
+
+    res = DiagnosticarUseCase(ReaderConCopiaAtrasada({})).execute("70000000", "linea")
+    assert [i.estado_baja for i in res] == ["Baja Procesada"]
