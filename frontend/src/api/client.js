@@ -85,8 +85,10 @@ export const api = {
     });
   },
 
-  diagnostico(token, q) {
-    return request(`/diagnostico?q=${encodeURIComponent(q)}`, { token });
+  /** modo: 'linea' (número de línea) | 'id' (ID de SharePoint) | 'auto' (ambos). */
+  diagnostico(token, q, modo = 'auto') {
+    const params = new URLSearchParams({ q, modo });
+    return request(`/diagnostico?${params}`, { token });
   },
 
   cargaMasivaPreview(token, file) {

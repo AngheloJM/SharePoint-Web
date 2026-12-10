@@ -36,8 +36,10 @@ El backend no sabe nada del frontend: solo expone JSON. El frontend solo conoce 
   por Lista 1 / Lista 2 y búsqueda por ID, línea o título.
 - **Edición** (write-back a SharePoint) de Baja Realizada, Deuda Pendiente y Observaciones — solo
   Lista 1.
-- **Diagnóstico** de una línea por ID o número: muestra su estado y, si está "mal cargada", los
-  campos del flujo que no cumplen.
+- **Diagnóstico** de una línea, eligiendo buscar por **número de línea** o por **ID de SharePoint**
+  (`GET /diagnostico?q=&modo=linea|id`). Busca en Lista 1 y Lista 2 y muestra, por cada gestión, su
+  lista (número y nombre), estado (Procesada / Observada / vacío…), observación, OTRS, tipo de baja,
+  deuda, fechas del RPA, todos sus campos y, en Lista 1, los campos del flujo que no cumplen.
 - **Carga masiva** desde Excel/CSV: marca muchas líneas a la vez con previsualización, exportación
   de las no reconocidas a CSV y reporte de resultados. Ver la tabla de reglas más abajo.
 - **Reporte de bajas** en Excel, por mes (`GET /reportes/mensual?anio=&mes=`) o por rango de fechas

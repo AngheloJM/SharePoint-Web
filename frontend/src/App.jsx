@@ -113,6 +113,8 @@ const App = () => {
         <DiagnosticoModal
           query={diag.diagQuery}
           setQuery={diag.setDiagQuery}
+          modo={diag.diagModo}
+          setModo={diag.setDiagModo}
           results={diag.diagResults}
           loading={diag.diagLoading}
           error={diag.diagError}

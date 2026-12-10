@@ -13,6 +13,7 @@ from pydantic import BaseModel
 
 from application.use_cases.carga_masiva import CargaMasivaUseCase, parsear_excel
 from application.use_cases.diagnosticar_linea import DiagnosticarUseCase
+from application.use_cases.diagnosticar_linea import detalle as detalle_diagnostico
 from application.use_cases.get_filtered_items import GetFilteredItemsUseCase
 from application.use_cases.reporte_mensual import MAX_DIAS_RANGO, MESES, ReporteMensualUseCase
 from application.use_cases.update_item import UpdateItemUseCase, ValidacionError
@@ -188,24 +189,15 @@ async def update_item(
 @app.get("/diagnostico", dependencies=[Depends(get_current_user)])
 async def diagnostico(
     q: str = Query(..., description="ID de SharePoint o número de línea a inspeccionar"),
+    modo: str = Query("auto", pattern="^(auto|linea|id)$",
+                      description="linea = por número de línea, id = por ID de SharePoint, auto = ambos"),
     reader: GraphSharePointReader = Depends(get_reader),
 ):
     try:
-        use_case = DiagnosticarUseCase(reader)
-        items = use_case.execute(q)
-        return [
-            {
-                "id": item.id,
-                "title": item.title,
-                "phone_number": item.phone_number,
-                "tipo_baja": item.tipo_baja_display,
-                "created": item.fecha_creacion.isoformat() if item.fecha_creacion else None,
-                **item.diagnostico(),
-            }
-            for item in items
-        ]
+        items = DiagnosticarUseCase(reader).execute(q, modo)
+        return [detalle_diagnostico(item) for item in items]
     except Exception:
-        logger.exception("Error en diagnóstico (%s)", q)
+        logger.exception("Error en diagnóstico (%s, %s)", q, modo)
         raise HTTPException(status_code=500, detail="Error interno al ejecutar el diagnóstico.")
 
 @app.post("/carga-masiva/preview", dependencies=[Depends(get_current_user)])
