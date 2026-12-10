@@ -133,6 +133,8 @@ def _iso(dt: Optional[datetime]) -> Optional[str]:
 
 
 def _valor(v: Any) -> str:
+    if v is None:
+        return ""
     if isinstance(v, (list, tuple)):
         return ", ".join(_valor(x) for x in v)
     if isinstance(v, dict):

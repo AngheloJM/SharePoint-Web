@@ -6,7 +6,7 @@ import { X } from 'lucide-react';
  * Cierra con Escape, atrapa el foco dentro del diálogo y lo devuelve al
  * elemento que lo abrió al cerrarse.
  */
-export default function Modal({ title, icon, subtitle, onClose, closeDisabled, children }) {
+export default function Modal({ title, icon, subtitle, onClose, closeDisabled, size, children }) {
   const cardRef = useRef(null);
   const previouslyFocused = useRef(null);
 
@@ -54,7 +54,7 @@ export default function Modal({ title, icon, subtitle, onClose, closeDisabled, c
       role="presentation"
     >
       <div
-        className="glass modal-card animate-in"
+        className={`glass modal-card animate-in${size === 'wide' ? ' modal-card--wide' : ''}`}
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"

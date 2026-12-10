@@ -76,6 +76,7 @@ def test_detalle_lista2_sin_estado_y_sin_diagnostico_de_flujo():
     d = detalle(SharePointItem("5", "", {"Title": "70000001"}, "migracion_post_pre"))
     assert d["lista_nombre"] == "Ejecución Migración PostPago a PrePago"
     assert d["baja_realizada"] is None
+    assert d["otrs"] is None  # sin sOTRS: no debe salir el texto "None"
     assert d["estado"] is None and d["faltantes"] == []
 
 
