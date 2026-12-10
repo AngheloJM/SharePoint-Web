@@ -188,6 +188,7 @@ async def update_item(
 
 @app.get("/diagnostico", dependencies=[Depends(get_current_user)])
 async def diagnostico(
+    response: Response,
     q: str = Query(..., description="ID de SharePoint o número de línea a inspeccionar"),
     modo: str = Query("auto", pattern="^(auto|linea|id)$",
                       description="linea = por número de línea, id = por ID de SharePoint, auto = ambos"),
@@ -195,6 +196,8 @@ async def diagnostico(
 ):
     try:
         items = DiagnosticarUseCase(reader).execute(q, modo)
+        # Datos en vivo: que ni el navegador ni un proxy guarden la respuesta.
+        response.headers["Cache-Control"] = "no-store"
         return [detalle_diagnostico(item) for item in items]
     except Exception:
         logger.exception("Error en diagnóstico (%s, %s)", q, modo)

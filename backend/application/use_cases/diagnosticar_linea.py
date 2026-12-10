@@ -195,6 +195,15 @@ class DiagnosticarUseCase:
     def __init__(self, reader: SharePointReader):
         self.reader = reader
 
+    def _releer(self, list_id: str, fuente: str, item: SharePointItem) -> SharePointItem:
+        """La consulta filtrada (por línea) puede devolver una copia atrasada justo después de
+        editar en SharePoint; la lectura directa por ID trae siempre el último valor."""
+        try:
+            return self.reader.get_item_by_id(list_id, fuente, item.id) or item
+        except Exception as e:
+            logger.info("No se pudo releer %s/%s, se usa el de la búsqueda: %s", fuente, item.id, e)
+            return item
+
     def execute(self, q: str, modo: str = "auto") -> List[SharePointItem]:
         q = (q or "").strip()
         # ID y línea son numéricos; evita inyección OData y búsquedas inválidas.
@@ -221,7 +230,8 @@ class DiagnosticarUseCase:
                     items = self.reader.get_items(list_id, fuente,
                                                   filter_query=f"fields/{campo} eq '{q}'", max_items=50)
                     for it in items:
-                        encontrados[(fuente, it.id)] = it
+                        if (fuente, it.id) not in encontrados:
+                            encontrados[(fuente, it.id)] = self._releer(list_id, fuente, it)
                 except Exception as e:
                     logger.warning("Diagnóstico por línea %s en %s falló: %s", q, fuente, e)
 
