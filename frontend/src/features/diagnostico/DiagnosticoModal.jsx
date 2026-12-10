@@ -22,10 +22,18 @@ function colorBaja(estado) {
 /** Color del diagnóstico del flujo (solo Lista 1). */
 function colorFlujo(estado) {
   if (estado === 'Pendiente') return 'var(--danger)';
-  if (estado === 'Procesado') return 'var(--success)';
   if (estado === 'Mal cargada') return 'var(--warning)';
   return 'var(--text-dark)';
 }
+
+/** 'Procesado' en el flujo solo significa que Baja Realizada ya tiene valor (salió de la cola
+ * del RPA), no que la baja se haya procesado: se muestra así para no confundir. */
+const textoFlujo = (estado, corto = false) => {
+  if (estado !== 'Procesado') return estado;
+  return corto ? 'Fuera de cola' : 'Fuera de cola (ya gestionada)';
+};
+// Solo en estos estados el flujo revisa los campos (y el mensaje "correctos" tiene sentido).
+const REVISA_CAMPOS = ['Pendiente', 'Mal cargada'];
 
 /** '2026-11-04T15:20:00' (hora Bolivia) → '04/11/2026 15:20' */
 function fecha(iso) {
@@ -84,7 +92,7 @@ function Flujo({ r }) {
     <div className="dg-flujo">
       <div className="flex items-center gap-2 mb-2" style={{ flexWrap: 'wrap' }}>
         <span className="dg-dato-label" style={{ margin: 0 }}>Flujo hacia el RPA:</span>
-        <Badge color={colorFlujo(r.estado)}>{r.estado}</Badge>
+        <Badge color={colorFlujo(r.estado)}>{textoFlujo(r.estado)}</Badge>
       </div>
       {r.faltantes?.length > 0 ? (
         <div className="space-y-2">
@@ -102,7 +110,7 @@ function Flujo({ r }) {
           ))}
         </div>
       ) : (
-        r.estado !== 'Otro' && (
+        REVISA_CAMPOS.includes(r.estado) && (
           <div className="flex items-center gap-2 text-xs text-accent">
             <CheckCircle2 size={14} />
             Todos los campos del flujo están correctos.
@@ -218,7 +226,7 @@ function Tabla({ results }) {
                   <td className="dg-col-opt">{r.otrs || '—'}</td>
                   <td className="dg-td-fecha dg-col-opt">{fecha(r.created) || '—'}</td>
                   <td className="dg-td-fecha">{fecha(r.fin_rpa) || '—'}</td>
-                  <td>{r.estado ? <Badge color={colorFlujo(r.estado)}>{r.estado}</Badge> : '—'}</td>
+                  <td>{r.estado ? <Badge color={colorFlujo(r.estado)}>{textoFlujo(r.estado, true)}</Badge> : '—'}</td>
                 </tr>
                 {abierta && (
                   <tr className="dg-detail">
