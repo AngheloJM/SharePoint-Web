@@ -20,7 +20,7 @@ export default function StatsGrid({ statusFilter, hasSearched, stats }) {
         icon={<Database />}
         label="Lista 1 · Gestión Baja"
         value={hasSearched ? stats.list1 : null}
-        color="var(--secondary)"
+        color="var(--serie-l1)"
         delay="0.18s"
         share={hasSearched && total ? stats.list1 / total : null}
         hint={hasSearched ? pct(stats.list1, total) : null}
@@ -29,7 +29,7 @@ export default function StatsGrid({ statusFilter, hasSearched, stats }) {
         icon={<HardDrive />}
         label="Lista 2 · Migración Post a Pre"
         value={hasSearched ? stats.list2 : null}
-        color="#8b5cf6"
+        color="var(--serie-l2)"
         delay="0.26s"
         share={hasSearched && total ? stats.list2 / total : null}
         hint={hasSearched ? pct(stats.list2, total) : null}

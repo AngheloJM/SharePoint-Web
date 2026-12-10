@@ -115,6 +115,7 @@ export default function ReporteMensualModal({ r }) {
       icon={<FileSpreadsheet size={16} className="text-white" />}
       subtitle="Descarga en Excel las bajas gestionadas en un mes o rango de fechas (Lista 1 y Lista 2)."
       onClose={r.closeReporte}
+      inline
     >
       <form onSubmit={r.descargarReporte}>
         <div className="rp-tabs" role="tablist">

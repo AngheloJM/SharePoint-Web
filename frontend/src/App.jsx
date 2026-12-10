@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from './features/auth/useAuth';
 import LoginForm from './features/auth/LoginForm';
 import { useTheme } from './features/theme/useTheme';
@@ -13,20 +14,46 @@ import { useCargaMasiva } from './features/carga-masiva/useCargaMasiva';
 import CargaMasivaModal from './features/carga-masiva/CargaMasivaModal';
 import { useReporteMensual } from './features/reporte-mensual/useReporteMensual';
 import ReporteMensualModal from './features/reporte-mensual/ReporteMensualModal';
-import Header from './components/layout/Header';
+import { useDashboard } from './features/dashboard/useDashboard';
+import DashboardView from './features/dashboard/DashboardView';
+import Sidebar, { VISTAS } from './components/layout/Sidebar';
+import TopBar from './components/layout/TopBar';
 import Footer from './components/layout/Footer';
 import ErrorBanner from './components/ui/ErrorBanner';
+import { useHashRoute } from './hooks/useHashRoute';
+
+const RUTAS = VISTAS.map((v) => v.id);
+const CLAVE_MENU = 'sidebar-colapsado';
+const noop = () => {};
 
 const App = () => {
   const { token, logout, login, loginData, setLoginData, loginLoading, loginError } = useAuth();
   const { theme, toggleTheme } = useTheme();
+  const [ruta, ir] = useHashRoute(RUTAS, 'dashboard');
+  const [colapsado, setColapsado] = useState(() => localStorage.getItem(CLAVE_MENU) === '1');
+  const [menuMovil, setMenuMovil] = useState(false);
 
   const itemsState = useItems(token);
   const { editingItem, editForm, setEditForm, savingEdit, editError, openEditModal, closeEditModal, handleSaveEdit } =
     useEditItem(token, () => itemsState.fetchItems(true));
   const diag = useDiagnostico(token);
-  const carga = useCargaMasiva(token, () => itemsState.fetchItems(true));
+  const carga = useCargaMasiva(token, () => itemsState.hasSearched && itemsState.fetchItems(true));
   const reporte = useReporteMensual(token);
+  // El dashboard solo consulta (y se refresca) mientras su vista está abierta.
+  const dash = useDashboard(token, ruta === 'dashboard');
+
+  useEffect(() => localStorage.setItem(CLAVE_MENU, colapsado ? '1' : '0'), [colapsado]);
+
+  const navegar = useCallback((r) => {
+    ir(r);
+    setMenuMovil(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [ir]);
+
+  const verPendientes = useCallback(() => {
+    itemsState.setStatusFilter('pendiente');
+    navegar('gestiones');
+  }, [itemsState, navegar]);
 
   if (!token) {
     return (
@@ -40,50 +67,104 @@ const App = () => {
     );
   }
 
+  const vista = VISTAS.find((v) => v.id === ruta) || VISTAS[0];
+
   return (
-    <div className="dashboard-container">
+    <div className={`app-shell${colapsado ? ' menu-colapsado' : ''}`}>
       <div className="bg-glow-top" />
       <div className="bg-glow-bottom" />
 
-      <Header theme={theme} onToggleTheme={toggleTheme} onOpenCarga={carga.openCarga} onOpenDiag={diag.openDiag} onOpenReporte={reporte.openReporte} onLogout={logout} />
-
-      {itemsState.error && <ErrorBanner message={itemsState.error} onRetry={() => itemsState.fetchItems(true)} />}
-
-      <FilterBar
-        loading={itemsState.loading}
-        statusFilter={itemsState.statusFilter}
-        setStatusFilter={itemsState.setStatusFilter}
-        fromDate={itemsState.fromDate}
-        setFromDate={itemsState.setFromDate}
-        toDate={itemsState.toDate}
-        setToDate={itemsState.setToDate}
-        onClearFilters={itemsState.clearFilters}
-        onForceRefresh={() => itemsState.fetchItems(true)}
-        onSearch={() => itemsState.fetchItems(false)}
-        elapsedTime={itemsState.elapsedTime}
+      <Sidebar
+        ruta={ruta}
+        onNavegar={navegar}
+        colapsado={colapsado}
+        onToggleColapsado={() => setColapsado((c) => !c)}
+        abiertoMovil={menuMovil}
+        onCerrarMovil={() => setMenuMovil(false)}
       />
 
-      <StatsGrid statusFilter={itemsState.statusFilter} hasSearched={itemsState.hasSearched} stats={itemsState.stats} />
+      <div className="app-main">
+        <TopBar vista={vista} theme={theme} onToggleTheme={toggleTheme} onLogout={logout} onAbrirMenu={() => setMenuMovil(true)} />
 
-      <ResultsTable
-        hasSearched={itemsState.hasSearched}
-        loading={itemsState.loading}
-        searchTerm={itemsState.searchTerm}
-        setSearchTerm={itemsState.setSearchTerm}
-        listFilter={itemsState.listFilter}
-        setListFilter={itemsState.setListFilter}
-        setCurrentPage={itemsState.setCurrentPage}
-        sortConfig={itemsState.sortConfig}
-        onSort={itemsState.handleSort}
-        filteredAndSortedItems={itemsState.filteredAndSortedItems}
-        paginatedItems={itemsState.paginatedItems}
-        onEditItem={openEditModal}
-        currentPage={itemsState.currentPage}
-        totalPages={itemsState.totalPages}
-        lastUpdated={itemsState.lastUpdated}
-        exporting={itemsState.exporting}
-        onExportar={itemsState.exportarExcel}
-      />
+        <main className="app-content" key={ruta}>
+          {ruta === 'dashboard' && <DashboardView dash={dash} onVerPendientes={verPendientes} />}
+
+          {ruta === 'gestiones' && (
+            <>
+              {itemsState.error && <ErrorBanner message={itemsState.error} onRetry={() => itemsState.fetchItems(true)} />}
+              <FilterBar
+                loading={itemsState.loading}
+                statusFilter={itemsState.statusFilter}
+                setStatusFilter={itemsState.setStatusFilter}
+                fromDate={itemsState.fromDate}
+                setFromDate={itemsState.setFromDate}
+                toDate={itemsState.toDate}
+                setToDate={itemsState.setToDate}
+                onSearch={() => itemsState.fetchItems(true)}
+                elapsedTime={itemsState.elapsedTime}
+              />
+              {itemsState.hasSearched && (
+                <>
+                  <StatsGrid statusFilter={itemsState.statusFilter} hasSearched={itemsState.hasSearched} stats={itemsState.stats} />
+                  <ResultsTable
+                    hasSearched={itemsState.hasSearched}
+                    loading={itemsState.loading}
+                    searchTerm={itemsState.searchTerm}
+                    setSearchTerm={itemsState.setSearchTerm}
+                    listFilter={itemsState.listFilter}
+                    setListFilter={itemsState.setListFilter}
+                    setCurrentPage={itemsState.setCurrentPage}
+                    sortConfig={itemsState.sortConfig}
+                    onSort={itemsState.handleSort}
+                    filteredAndSortedItems={itemsState.filteredAndSortedItems}
+                    paginatedItems={itemsState.paginatedItems}
+                    onEditItem={openEditModal}
+                    currentPage={itemsState.currentPage}
+                    totalPages={itemsState.totalPages}
+                    lastUpdated={itemsState.lastUpdated}
+                    exporting={itemsState.exporting}
+                    onExportar={itemsState.exportarExcel}
+                  />
+                </>
+              )}
+            </>
+          )}
+
+          {ruta === 'diagnostico' && (
+            <DiagnosticoModal
+              query={diag.diagQuery}
+              setQuery={diag.setDiagQuery}
+              modo={diag.diagModo}
+              setModo={diag.setDiagModo}
+              results={diag.diagResults}
+              loading={diag.diagLoading}
+              error={diag.diagError}
+              searched={diag.diagSearched}
+              onSearch={diag.handleDiagnostico}
+              onClose={noop}
+            />
+          )}
+
+          {ruta === 'carga' && (
+            <CargaMasivaModal
+              fileName={carga.cargaFileName}
+              preview={carga.cargaPreview}
+              loading={carga.cargaLoading}
+              error={carga.cargaError}
+              result={carga.cargaResult}
+              applying={carga.cargaApplying}
+              onFileChange={carga.handleCargaFile}
+              onDescargarNoReconocidas={carga.descargarNoReconocidas}
+              onAplicar={carga.handleCargaAplicar}
+              onClose={carga.openCarga /* en la vista, "Listo"/"Cancelar" vuelven a empezar */}
+            />
+          )}
+
+          {ruta === 'reportes' && <ReporteMensualModal r={reporte} />}
+        </main>
+
+        <Footer />
+      </div>
 
       {editingItem && (
         <EditModal
@@ -96,42 +177,6 @@ const App = () => {
           onClose={closeEditModal}
         />
       )}
-
-      {carga.showCarga && (
-        <CargaMasivaModal
-          fileName={carga.cargaFileName}
-          preview={carga.cargaPreview}
-          loading={carga.cargaLoading}
-          error={carga.cargaError}
-          result={carga.cargaResult}
-          applying={carga.cargaApplying}
-          onFileChange={carga.handleCargaFile}
-          onDescargarNoReconocidas={carga.descargarNoReconocidas}
-          onAplicar={carga.handleCargaAplicar}
-          onClose={carga.closeCarga}
-        />
-      )}
-
-      {diag.showDiag && (
-        <DiagnosticoModal
-          query={diag.diagQuery}
-          setQuery={diag.setDiagQuery}
-          modo={diag.diagModo}
-          setModo={diag.setDiagModo}
-          results={diag.diagResults}
-          loading={diag.diagLoading}
-          error={diag.diagError}
-          searched={diag.diagSearched}
-          onSearch={diag.handleDiagnostico}
-          onClose={diag.closeDiag}
-        />
-      )}
-
-      {reporte.showReporte && (
-        <ReporteMensualModal r={reporte} />
-      )}
-
-      <Footer />
     </div>
   );
 };

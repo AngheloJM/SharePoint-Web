@@ -6,11 +6,15 @@ import { X } from 'lucide-react';
  * Cierra con Escape, atrapa el foco dentro del diálogo y lo devuelve al
  * elemento que lo abrió al cerrarse.
  */
-export default function Modal({ title, icon, subtitle, onClose, closeDisabled, size, children }) {
+/**
+ * `inline`: se dibuja como panel dentro de la página (vistas del menú), sin overlay ni botón cerrar.
+ */
+export default function Modal({ title, icon, subtitle, onClose, closeDisabled, size, inline, children }) {
   const cardRef = useRef(null);
   const previouslyFocused = useRef(null);
 
   useEffect(() => {
+    if (inline) return undefined;
     previouslyFocused.current = document.activeElement;
     const card = cardRef.current;
     const focusable = card?.querySelector(
@@ -45,7 +49,17 @@ export default function Modal({ title, icon, subtitle, onClose, closeDisabled, s
       document.removeEventListener('keydown', handleKeyDown);
       previouslyFocused.current?.focus?.();
     };
-  }, [onClose, closeDisabled]);
+  }, [onClose, closeDisabled, inline]);
+
+  if (inline) {
+    // En las vistas el título ya está en la barra superior: aquí solo la explicación.
+    return (
+      <section className="glass page-panel animate-in" aria-label={title}>
+        {subtitle && <p className="page-panel-intro">{subtitle}</p>}
+        {children}
+      </section>
+    );
+  }
 
   return (
     <div

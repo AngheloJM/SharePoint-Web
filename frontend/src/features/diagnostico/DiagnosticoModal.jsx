@@ -184,8 +184,8 @@ function Tarjeta({ r }) {
 /* ---------- Vista de escritorio: tabla con filas desplegables ---------- */
 // opt: columnas secundarias que se ocultan en pantallas medianas (siguen en el detalle).
 const COLUMNAS = [
-  [''], ['Lista'], ['ID'], ['Línea'], ['Estado'], ['Observación'], ['Tipo de baja', 'opt'], ['Negocio'],
-  ['Deuda'], ['OTRS', 'opt'], ['Creado', 'opt'], ['Fin RPA'], ['Flujo RPA'],
+  [''], ['Lista'], ['ID'], ['Línea'], ['Estado'], ['Observación'], ['Tipo de baja', 'opt'], ['Negocio', 'opt2'],
+  ['Deuda', 'opt2'], ['OTRS', 'opt'], ['Creado', 'opt'], ['Fin RPA'], ['Flujo RPA'],
 ];
 
 function Tabla({ results }) {
@@ -201,7 +201,7 @@ function Tabla({ results }) {
     <div className="dg-table-wrap">
       <table className="dg-table">
         <thead>
-          <tr>{COLUMNAS.map(([c, opt], i) => <th key={i} className={opt ? 'dg-col-opt' : undefined}>{c}</th>)}</tr>
+          <tr>{COLUMNAS.map(([c, opt], i) => <th key={i} className={opt ? `dg-col-${opt}` : undefined}>{c}</th>)}</tr>
         </thead>
         <tbody>
           {results.map((r) => {
@@ -221,8 +221,8 @@ function Tabla({ results }) {
                     {r.observaciones ? <div className="dg-clamp">{r.observaciones}</div> : <span className="text-text-dark">—</span>}
                   </td>
                   <td className="dg-col-opt">{r.tipo_baja !== 'N/A' ? r.tipo_baja : '—'}</td>
-                  <td>{r.negocio || '—'}</td>
-                  <td>{r.deuda_pendiente || '—'}</td>
+                  <td className="dg-col-opt2">{r.negocio || '—'}</td>
+                  <td className="dg-col-opt2">{r.deuda_pendiente || '—'}</td>
                   <td className="dg-col-opt">{r.otrs || '—'}</td>
                   <td className="dg-td-fecha dg-col-opt">{fecha(r.created) || '—'}</td>
                   <td className="dg-td-fecha">{fecha(r.fin_rpa) || '—'}</td>
@@ -278,6 +278,7 @@ export default function DiagnosticoModal({
       subtitle="Consulta el estado, la observación y todos los datos de una línea en Lista 1 y Lista 2."
       onClose={onClose}
       size="wide"
+      inline
     >
       <div className="dg-search">
         <div className="rp-tabs" role="tablist" aria-label="Buscar por">
