@@ -108,6 +108,9 @@ export const api = {
   reporteMensual(token, anio, mes) {
     return download(`/reportes/mensual?anio=${anio}&mes=${mes}`, token);
   },
+  dashboard(token) {
+    return request('/dashboard', { token });
+  },
   /** Excel con las filas filtradas de la tabla: { filas: [...], filtros: 'texto' }. */
   exportarGestiones(token, body) {
     return download('/exportar/gestiones', token, { method: 'POST', json: body });

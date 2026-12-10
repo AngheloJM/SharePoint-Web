@@ -12,6 +12,7 @@ from passlib.context import CryptContext
 from pydantic import BaseModel, Field
 
 from application.use_cases.carga_masiva import CargaMasivaUseCase, parsear_excel
+from application.use_cases.dashboard import DashboardService
 from application.use_cases.diagnosticar_linea import DiagnosticarUseCase
 from application.use_cases.diagnosticar_linea import detalle as detalle_diagnostico
 from application.use_cases.exportar_gestiones import MAX_FILAS, construir_exportacion
@@ -298,6 +299,22 @@ def exportar_gestiones(body: ExportarGestionesBody):
         logger.exception("Error al exportar %s gestiones", len(body.filas))
         raise HTTPException(status_code=500, detail="Error interno al exportar las gestiones.")
     return _xlsx(contenido, f"gestiones_{ahora:%Y-%m-%d_%H%M}.xlsx")
+
+
+# Una sola instancia: guarda la última foto del dashboard en memoria del proceso.
+dashboard_service = DashboardService(lambda: GraphSharePointReader())
+
+
+@app.get("/dashboard", dependencies=[Depends(get_current_user)])
+def dashboard(response: Response):
+    """Actividad de hoy (≤ 60 s de antigüedad) + pendientes (calculadas en segundo plano cada 10 min)."""
+    try:
+        datos = dashboard_service.resumen()
+    except Exception:
+        logger.exception("Error al generar el dashboard")
+        raise HTTPException(status_code=500, detail="Error interno al generar el dashboard.")
+    response.headers["Cache-Control"] = "no-store"
+    return datos
 
 
 @app.get("/health")

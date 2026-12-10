@@ -32,8 +32,19 @@ El backend no sabe nada del frontend: solo expone JSON. El frontend solo conoce 
 
 ## ✨ Funcionalidades
 
-- **Consulta** de líneas por estado (Pendientes / Procesados) y rango de fechas, con filtro local
-  por Lista 1 / Lista 2 y búsqueda por ID, línea o título.
+La web se organiza con un **menú lateral** (se contrae en escritorio; en móvil es un panel deslizable)
+y una vista por sección: Dashboard (`#/dashboard`, vista principal), Gestiones, Diagnóstico,
+Cargar Excel y Reportes.
+
+- **Dashboard en tiempo real** (`GET /dashboard`): pendientes de Lista 1 y Lista 2, gestionadas y
+  procesadas hoy, última ejecución del RPA, gestiones por hora, resultado del día por estado y
+  evolución de pendientes. La actividad de hoy se recalcula cada 60 s; las pendientes, en segundo
+  plano cada 10 min. Las pendientes de Lista 1 se cuentan sobre gestiones creadas en los últimos
+  120 días (la lista completa tiene ~100.000 registros y tardaría minutos). La evolución se guarda en
+  memoria y se reinicia si el servidor se duerme o reinicia.
+- **Gestiones**: se elige estado (Pendientes / Procesados) y rango Desde/Hasta y se pulsa
+  **Consultar**; recién entonces aparece la tabla, con filtro local por Lista 1 / Lista 2 y búsqueda
+  por ID, línea o título.
 - **Edición** (write-back a SharePoint) de Baja Realizada, Deuda Pendiente y Observaciones — solo
   Lista 1.
 - **Diagnóstico** de una línea, eligiendo buscar por **número de línea** o por **ID de SharePoint**

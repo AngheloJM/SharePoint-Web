@@ -153,6 +153,7 @@ export default function CargaMasivaModal({
       }
       onClose={onClose}
       closeDisabled={applying}
+      inline
     >
       {!result && (
         <label className="btn-secondary px-6" style={{ cursor: 'pointer', display: 'inline-flex', width: 'fit-content' }}>
