@@ -132,7 +132,5 @@ evoluciona el monto o la cantidad mes a mes.
 
 ## 5. Observaciones pendientes
 
-- **Login.** El logo de la pantalla de inicio aparece como un círculo vacío y los campos se ven
-  angostos. Ya pasaba antes del cambio de paleta; se revisará cuando se trabaje el login.
 - **Reloj del RPA.** La «última ejecución RPA» marcó una hora posterior a la actual. Conviene
   revisar si el reloj de la máquina del RPA está adelantado.

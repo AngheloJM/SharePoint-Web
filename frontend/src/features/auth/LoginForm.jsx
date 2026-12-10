@@ -1,82 +1,108 @@
-import { RefreshCw, User, Lock, Filter } from 'lucide-react';
+import { useState } from 'react';
+import { RefreshCw, User, Lock, Eye, EyeOff, AlertCircle, ArrowRight } from 'lucide-react';
 import SwampBackground from './SwampBackground';
 import loginBgVideo from '../../assets/login-bg.mp4';
+import loginPoster from '../../assets/login-poster.jpg';
 
+/**
+ * Pantalla de acceso. Solo presentación: el envío de credenciales lo resuelve `onSubmit` (useAuth).
+ */
 export default function LoginForm({ loginData, setLoginData, loginError, loginLoading, onSubmit }) {
+  const [verClave, setVerClave] = useState(false);
+  const [mayusculas, setMayusculas] = useState(false);
+
+  const detectarMayusculas = (e) => setMayusculas(Boolean(e.getModifierState?.('CapsLock')));
+
   return (
-    <div className="dashboard-container min-h-screen flex items-center justify-center p-6">
+    <div className="login-page">
       <SwampBackground />
 
-      <div className="glass login-card w-full max-w-md animate-in relative overflow-hidden mx-auto">
-        <div className="flex-center flex-col mb-12">
-          <div className="login-mascot-circle mb-6">
-            <video src={loginBgVideo} autoPlay loop muted playsInline />
+      <main className="glass login-card animate-in">
+        <div className="login-head">
+          <div className="login-mascot-circle">
+            <video src={loginBgVideo} poster={loginPoster} autoPlay loop muted playsInline aria-hidden="true" />
           </div>
-          <h2 className="text-4xl font-extrabold text-text-main mb-3 tracking-tight text-center">Bienvenido</h2>
-          <p className="text-text-dim text-center text-sm max-w-xs leading-relaxed mx-auto">
-            Ingresa tus credenciales para acceder al Visor de Gestiones
-          </p>
+          <span className="login-brand">
+            <span className="login-brand-logo">VG</span> Visor de Gestiones
+          </span>
+          <h1 className="login-title">Bienvenido</h1>
+          <p className="login-subtitle">Ingresa tus credenciales para continuar</p>
         </div>
 
-        <form onSubmit={onSubmit} className="space-y-8 px-2 mx-auto max-w-xs">
-          <div className="date-input-group">
-            <label htmlFor="login-username" className="text-xs font-bold uppercase tracking-widest text-text-dark mb-2 block">
-              Usuario
-            </label>
-            <div className="premium-input-container h-14">
-              <User size={20} className="text-text-dark ml-4" />
+        <form onSubmit={onSubmit} className="login-form">
+          <div className="login-field">
+            <label htmlFor="login-username">Usuario</label>
+            <div className="login-input-wrap">
+              <User size={18} aria-hidden="true" />
               <input
                 id="login-username"
                 type="text"
-                placeholder="admin"
+                placeholder="Tu usuario"
                 required
                 autoComplete="username"
+                autoFocus
                 value={loginData.username}
                 onChange={(e) => setLoginData({ ...loginData, username: e.target.value })}
                 aria-invalid={Boolean(loginError)}
-                className="premium-input pl-12"
+                className="login-input"
               />
             </div>
           </div>
 
-          <div className="date-input-group">
-            <label htmlFor="login-password" className="text-xs font-bold uppercase tracking-widest text-text-dark mb-2 block">
-              Contraseña
-            </label>
-            <div className="premium-input-container h-14">
-              <Lock size={20} className="text-text-dark ml-4" />
+          <div className="login-field">
+            <label htmlFor="login-password">Contraseña</label>
+            <div className="login-input-wrap">
+              <Lock size={18} aria-hidden="true" />
               <input
                 id="login-password"
-                type="password"
+                type={verClave ? 'text' : 'password'}
                 placeholder="••••••••"
                 required
                 autoComplete="current-password"
                 value={loginData.password}
                 onChange={(e) => setLoginData({ ...loginData, password: e.target.value })}
+                onKeyUp={detectarMayusculas}
+                onKeyDown={detectarMayusculas}
+                onBlur={() => setMayusculas(false)}
                 aria-invalid={Boolean(loginError)}
-                className="premium-input pl-12"
+                className="login-input login-input--clave"
               />
+              <button
+                type="button"
+                className="login-ver-clave"
+                onClick={() => setVerClave((v) => !v)}
+                aria-label={verClave ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                aria-pressed={verClave}
+                title={verClave ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+              >
+                {verClave ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
             </div>
+            {mayusculas && <p className="login-aviso">Bloq Mayús está activado</p>}
           </div>
 
           {loginError && (
-            <div className="p-4 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-xs flex items-center gap-3 animate-in" role="alert">
-              <Filter size={14} className="shrink-0" />
+            <div className="login-error animate-in" role="alert">
+              <AlertCircle size={16} className="shrink-0" />
               {loginError}
             </div>
           )}
 
-          <div className="flex justify-center pt-4">
-            <button type="submit" disabled={loginLoading} className="btn-primary w-full h-14 text-base font-bold shadow-lg shadow-primary/20">
-              {loginLoading ? <RefreshCw className="animate-spin w-6 h-6" /> : 'Acceder al Dashboard'}
-            </button>
-          </div>
+          <button type="submit" disabled={loginLoading} className="btn-primary login-submit">
+            {loginLoading ? (
+              <>
+                <RefreshCw size={18} className="animate-spin" /> Ingresando…
+              </>
+            ) : (
+              <>
+                Ingresar <ArrowRight size={18} />
+              </>
+            )}
+          </button>
         </form>
 
-        <div className="mt-12 pt-8 border-t border-border/50 text-center">
-          <span className="text-text-dark text-[10px] uppercase font-bold tracking-[0.3em] opacity-50">Desarrollo de Shohan-anjo</span>
-        </div>
-      </div>
+        <p className="login-footer">Desarrollado por Shoshan-anjo</p>
+      </main>
     </div>
   );
 }
