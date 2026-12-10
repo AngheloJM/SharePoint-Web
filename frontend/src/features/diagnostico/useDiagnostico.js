@@ -4,6 +4,7 @@ import { api } from '../../api/client';
 export function useDiagnostico(token) {
   const [showDiag, setShowDiag] = useState(false);
   const [diagQuery, setDiagQuery] = useState('');
+  const [diagModo, setDiagModo] = useState('linea'); // 'linea' | 'id'
   const [diagResults, setDiagResults] = useState([]);
   const [diagLoading, setDiagLoading] = useState(false);
   const [diagError, setDiagError] = useState(null);
@@ -28,7 +29,7 @@ export function useDiagnostico(token) {
       setDiagError(null);
       setDiagSearched(true);
       try {
-        setDiagResults(await api.diagnostico(token, q));
+        setDiagResults(await api.diagnostico(token, q, diagModo));
       } catch (err) {
         setDiagError(err.message);
         setDiagResults([]);
@@ -36,13 +37,15 @@ export function useDiagnostico(token) {
         setDiagLoading(false);
       }
     },
-    [diagQuery, token]
+    [diagQuery, diagModo, token]
   );
 
   return {
     showDiag,
     diagQuery,
     setDiagQuery,
+    diagModo,
+    setDiagModo,
     diagResults,
     diagLoading,
     diagError,
