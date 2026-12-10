@@ -24,6 +24,7 @@ export default function ResultsTable({
   onEditItem,
   currentPage,
   totalPages,
+  lastUpdated,
 }) {
   return (
     <div className="glass overflow-hidden animate-in">
@@ -33,7 +34,7 @@ export default function ResultsTable({
             <div className="p-2 bg-primary/10 rounded-lg">
               <ListTodo className="text-primary w-5 h-5" />
             </div>
-            <h2 className="text-xl font-bold text-text-main">Base de Datos de Gestiones</h2>
+            <h2 className="text-xl font-bold text-text-main">Gestiones</h2>
           </div>
 
           {hasSearched && (
@@ -82,18 +83,20 @@ export default function ResultsTable({
 
         {hasSearched && !loading && (
           <div className="table-header-actions flex items-center gap-3">
-            <div className="text-[10px] font-bold text-text-dark bg-white-5 px-3 py-1.5 rounded-full uppercase tracking-wider">
-              {filteredAndSortedItems.length} Registros Encontrados
+            <div className="table-chip">
+              <strong className="tabular-nums">{filteredAndSortedItems.length.toLocaleString('es-BO')}</strong> registros
             </div>
-            <div className="text-xs font-bold text-accent bg-accent/5 px-3 py-1.5 rounded-full border border-accent/20">
-              Sincronizado
-            </div>
+            {lastUpdated && (
+              <div className="table-chip" title="Hora de la última consulta a SharePoint">
+                <Clock size={12} /> Actualizado {lastUpdated.toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit' })}
+              </div>
+            )}
           </div>
         )}
       </div>
 
       <div className="overflow-x-auto">
-        <table className="premium-table">
+        <table className="premium-table responsive-table">
           <thead>
             <tr>
               <th className="text-left sortable-header" onClick={() => onSort('id')} style={{ width: '15%' }}>
@@ -130,9 +133,10 @@ export default function ResultsTable({
           </thead>
           <tbody>
             {hasSearched &&
-              paginatedItems.map((item) => (
-                <tr key={item?.id || Math.random()} className="hover:bg-white-5 transition-all group">
-                  <td className="whitespace-nowrap">
+              paginatedItems.map((item, i) => (
+                <tr key={item?.id || i} className="hover:bg-white-5 transition-all group row-in"
+                  style={{ animationDelay: `${Math.min(i * 18, 400)}ms` }}>
+                  <td className="whitespace-nowrap" data-label="ID / Línea">
                     <div className="text-text-main font-bold group-hover:text-primary transition-colors text-sm">
                       {item?.id?.split?.(',')?.pop?.() || item?.id || 'N/A'}
                     </div>
@@ -140,7 +144,7 @@ export default function ResultsTable({
                       Celular: {item?.phone_number || 'N/A'}
                     </div>
                   </td>
-                  <td>
+                  <td data-label="Origen">
                     <div className="flex items-center gap-3 overflow-hidden">
                       <div
                         className={`w-1.5 h-1.5 shrink-0 rounded-full ${
@@ -152,7 +156,7 @@ export default function ResultsTable({
                       </span>
                     </div>
                   </td>
-                  <td className="whitespace-nowrap">
+                  <td className="whitespace-nowrap" data-label="Fecha">
                     <div className="text-text-dim text-xs flex items-center gap-2">
                       <Clock size={12} className="text-text-dark" />
                       {item?.created
@@ -160,18 +164,18 @@ export default function ResultsTable({
                         : 'N/A'}
                     </div>
                   </td>
-                  <td className="whitespace-nowrap">
+                  <td className="whitespace-nowrap" data-label="Tipo de baja">
                     <div className="text-text-dim text-xs font-medium truncate cell-truncate" title={item?.tipo_baja || 'N/A'}>
                       {item?.tipo_baja || 'N/A'}
                     </div>
                   </td>
-                  <td className="whitespace-nowrap">
+                  <td className="whitespace-nowrap" data-label="Estatus">
                     <span className={`status-badge ${String(item?.status || '').toLowerCase()}`}>
                       <div className="w-1.5 h-1.5 rounded-full" style={{ background: 'currentColor' }} />
                       {item?.status || 'N/A'}
                     </span>
                   </td>
-                  <td className="text-right whitespace-nowrap">
+                  <td className="text-right whitespace-nowrap td-accion">
                     {isEditable(item) ? (
                       <button
                         onClick={() => onEditItem(item)}
@@ -197,7 +201,7 @@ export default function ResultsTable({
 
             {(!hasSearched || (filteredAndSortedItems.length === 0 && !loading)) && (
               <tr>
-                <td colSpan="6" className="py-24 text-center">
+                <td colSpan="6" className="py-24 text-center td-vacio">
                   <div className="flex-center flex-col gap-4 opacity-60">
                     <div className="w-16 h-16 bg-white-5 rounded-2xl flex-center mb-2">
                       <Filter size={32} className="text-text-dark" />

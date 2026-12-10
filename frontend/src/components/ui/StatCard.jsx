@@ -1,15 +1,28 @@
 import React from 'react';
+import { useCountUp } from '../../hooks/useCountUp';
 
-export default function StatCard({ icon, label, value, color, delay }) {
+/**
+ * Indicador compacto. `value` numérico se anima al cambiar; `share` (0-1) dibuja una barra
+ * con la proporción respecto del total.
+ */
+export default function StatCard({ icon, label, value, color, delay, share, hint }) {
+  const numeric = typeof value === 'number';
+  const animated = useCountUp(numeric ? value : 0);
   return (
-    <div className="glass glass-interactive stat-card group animate-in" style={{ animationDelay: delay }}>
-      <div className="flex justify-between items-start mb-6">
-        <div className="p-3 bg-white-5 rounded-xl group-hover:scale-110 transition-all duration-300" style={{ color }}>
-          {React.cloneElement(icon, { size: 24 })}
+    <div className="glass stat-card animate-in" style={{ animationDelay: delay, '--stat-color': color }}>
+      <div className="stat-card-icon">{React.cloneElement(icon, { size: 22 })}</div>
+      <div className="stat-card-body">
+        <div className="stat-card-label">{label}</div>
+        <div className="stat-card-value tabular-nums">
+          {numeric ? animated.toLocaleString('es-BO') : <span className="stat-card-empty">—</span>}
         </div>
+        {share != null && (
+          <div className="stat-card-bar" aria-hidden="true">
+            <span style={{ width: `${Math.round(share * 100)}%` }} />
+          </div>
+        )}
+        {hint && <div className="stat-card-hint">{hint}</div>}
       </div>
-      <div className="text-text-dark text-[9px] font-bold uppercase tracking-[0.1em] mb-1">{label}</div>
-      <div className="text-4xl font-extrabold text-text-main tracking-tighter tabular-nums">{value}</div>
     </div>
   );
 }

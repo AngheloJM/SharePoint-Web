@@ -1,54 +1,53 @@
-import { UploadCloud, FileSearch, FileSpreadsheet, Sun, Moon, LogOut } from 'lucide-react';
+import { UploadCloud, FileSearch, FileSpreadsheet, Sun, Moon, LogOut, CalendarClock } from 'lucide-react';
+import { useNow } from '../../hooks/useNow';
+
+const fmtFecha = new Intl.DateTimeFormat('es-BO', { weekday: 'long', day: 'numeric', month: 'long' });
+const fmtHora = new Intl.DateTimeFormat('es-BO', { hour: '2-digit', minute: '2-digit' });
+
+const ACCIONES = [
+  { key: 'diag', label: 'Diagnóstico', icon: FileSearch, title: 'Buscar una línea por número o ID y ver todos sus datos' },
+  { key: 'carga', label: 'Cargar Excel', icon: UploadCloud, title: 'Cargar un Excel con líneas procesadas y marcarlas en lote' },
+  { key: 'reporte', label: 'Reportes', icon: FileSpreadsheet, title: 'Descargar en Excel el reporte de bajas de un mes o rango de fechas' },
+];
 
 export default function Header({ theme, onToggleTheme, onOpenCarga, onOpenDiag, onOpenReporte, onLogout }) {
+  const now = useNow();
+  const handlers = { diag: onOpenDiag, carga: onOpenCarga, reporte: onOpenReporte };
+
   return (
-    <header className="app-header flex flex-wrap justify-between items-center gap-6 mb-12 animate-in">
-      <div>
-        <div className="flex items-center gap-3 mb-2">
-          <div className="w-8 h-1 bg-primary rounded-full" />
-          <span className="text-text-dark font-bold uppercase tracking-widest text-[10px]">Desarrollo de Shohan-anjo</span>
-        </div>
-        <h1 className="text-5xl font-extrabold title-gradient">Visor de Gestiones</h1>
-        <p className="text-text-dim mt-2 text-lg">Control centralizado de gestiones SharePoint</p>
-      </div>
-
-      <div className="header-actions flex items-center gap-4 flex-wrap">
-        <div className="connection-status glass rounded-3xl flex items-center gap-6 bg-white-5 p-5 px-8 whitespace-nowrap">
-          <div className="flex items-center gap-4">
-            <div className="connection-status-full text-[11px] uppercase font-bold text-text-dark tracking-widest border-r border-border pr-4">
-              Infraestructura
-            </div>
-            <div className="text-accent text-base font-bold flex items-center gap-2">
-              <div className="w-2.5 h-2.5 rounded-full bg-accent animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.5)]" />
-              <span className="connection-status-full">Render Cloud Online</span>
-              <span className="connection-status-short">Online</span>
-            </div>
+    <header className="app-header animate-in">
+      <div className="app-header-top">
+        <div className="app-title-block">
+          <div className="app-eyebrow">
+            <CalendarClock size={14} />
+            <span className="capitalize-first">{fmtFecha.format(now)}</span>
+            <span className="app-eyebrow-sep">·</span>
+            <span className="tabular-nums">{fmtHora.format(now)}</span>
           </div>
+          <h1 className="app-title title-gradient">Visor de Gestiones</h1>
+          <p className="app-subtitle">Bajas y migraciones de SharePoint · Lista 1 y Lista 2</p>
         </div>
 
-        <button onClick={onOpenCarga} className="btn-secondary h-12 px-6" title="Cargar un Excel con líneas procesadas y marcarlas en lote">
-          <UploadCloud className="w-4 h-4" />
-          <span className="btn-label">Cargar Excel</span>
-        </button>
-
-        <button onClick={onOpenDiag} className="btn-secondary h-12 px-6" title="Buscar una línea por ID o número y ver su estado">
-          <FileSearch className="w-4 h-4" />
-          <span className="btn-label">Diagnóstico</span>
-        </button>
-
-        <button onClick={onOpenReporte} className="btn-secondary h-12 px-6" title="Descargar en Excel el reporte de bajas de un mes">
-          <FileSpreadsheet className="w-4 h-4" />
-          <span className="btn-label">Reporte mensual</span>
-        </button>
-
-        <button onClick={onToggleTheme} className="btn-icon" title={theme === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}>
-          {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
-        </button>
-
-        <button onClick={onLogout} className="btn-icon-danger" title="Cerrar Sesión">
-          <LogOut size={20} />
-        </button>
+        <div className="app-header-icons">
+          <button onClick={onToggleTheme} className="btn-icon" aria-label="Cambiar tema"
+            title={theme === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}>
+            {theme === 'dark' ? <Sun size={20} className="icon-swap" /> : <Moon size={20} className="icon-swap" />}
+          </button>
+          <button onClick={onLogout} className="btn-icon-danger" title="Cerrar sesión" aria-label="Cerrar sesión">
+            <LogOut size={20} />
+          </button>
+        </div>
       </div>
+
+      <nav className="app-actions" aria-label="Acciones">
+        {ACCIONES.map(({ key, label, icon: Icono, title }, i) => (
+          <button key={key} onClick={handlers[key]} className="action-tile animate-in"
+            style={{ animationDelay: `${0.05 + i * 0.06}s` }} title={title}>
+            <span className="action-tile-icon"><Icono size={18} /></span>
+            <span className="action-tile-label">{label}</span>
+          </button>
+        ))}
+      </nav>
     </header>
   );
 }

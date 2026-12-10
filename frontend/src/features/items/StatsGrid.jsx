@@ -1,29 +1,38 @@
 import { LayoutDashboard, Database, HardDrive } from 'lucide-react';
 import StatCard from '../../components/ui/StatCard';
 
+const pct = (n, total) => (total ? `${Math.round((n / total) * 100)}% del total` : null);
+
 export default function StatsGrid({ statusFilter, hasSearched, stats }) {
+  const total = hasSearched ? stats.total : null;
+  const titulo = statusFilter === 'pendiente' ? 'Pendientes' : 'Procesados';
   return (
-    <div className="grid-auto mb-10">
+    <div className="stats-grid mb-10">
       <StatCard
         icon={<LayoutDashboard />}
-        label={`Total ${statusFilter}`}
-        value={hasSearched ? stats.total : '—'}
+        label={`Total ${titulo.toLowerCase()}`}
+        value={total}
         color="var(--primary)"
-        delay="0.2s"
+        delay="0.1s"
+        hint={hasSearched ? 'Según los filtros aplicados' : 'Pulsa Consultar para cargar'}
       />
       <StatCard
         icon={<Database />}
-        label="Gestión (Lista 1)"
-        value={hasSearched ? stats.list1 : '—'}
+        label="Lista 1 · Gestión Baja"
+        value={hasSearched ? stats.list1 : null}
         color="var(--secondary)"
-        delay="0.3s"
+        delay="0.18s"
+        share={hasSearched && total ? stats.list1 / total : null}
+        hint={hasSearched ? pct(stats.list1, total) : null}
       />
       <StatCard
         icon={<HardDrive />}
-        label="Migración (Lista 2)"
-        value={hasSearched ? stats.list2 : '—'}
-        color="var(--accent)"
-        delay="0.4s"
+        label="Lista 2 · Migración Post a Pre"
+        value={hasSearched ? stats.list2 : null}
+        color="#8b5cf6"
+        delay="0.26s"
+        share={hasSearched && total ? stats.list2 / total : null}
+        hint={hasSearched ? pct(stats.list2, total) : null}
       />
     </div>
   );

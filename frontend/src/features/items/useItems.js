@@ -9,6 +9,7 @@ export function useItems(token) {
   const [error, setError] = useState(null);
   const [hasSearched, setHasSearched] = useState(false);
   const [elapsedTime, setElapsedTime] = useState(0);
+  const [lastUpdated, setLastUpdated] = useState(null);
 
   const [statusFilter, setStatusFilter] = useState('pendiente');
   const [fromDate, setFromDate] = useState('');
@@ -33,6 +34,7 @@ export function useItems(token) {
         const data = await api.getItems(token, { status: statusFilter, fromDate, toDate, forceRefresh });
         setItems(data);
         setError(null);
+        setLastUpdated(new Date());
       } catch (err) {
         setError(err.message);
       } finally {
@@ -140,6 +142,7 @@ export function useItems(token) {
     paginatedItems,
     filteredAndSortedItems,
     stats,
+    lastUpdated,
     fetchItems,
     clearFilters,
     reset,
