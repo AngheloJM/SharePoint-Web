@@ -102,11 +102,9 @@ body {
   transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
 }
 
-/* Base Glassmorphism */
+/* Tarjetas. Sin backdrop-filter: las superficies son opacas y el desenfoque costaba ~4× por cuadro. */
 .glass {
   background: var(--surface);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--border);
   border-radius: 20px;
   box-shadow: var(--shadow-subtle);
@@ -433,8 +431,7 @@ body {
   right: -200px;
   width: 600px;
   height: 600px;
-  background: radial-gradient(circle, var(--primary-glow) 0%, transparent 70%);
-  filter: blur(100px);
+  background: radial-gradient(circle, var(--primary-glow) 0%, transparent 65%);
   z-index: -1;
   opacity: 0.3;
   pointer-events: none;
@@ -446,8 +443,7 @@ body {
   left: -200px;
   width: 600px;
   height: 600px;
-  background: radial-gradient(circle, rgba(236, 72, 153, 0.1) 0%, transparent 70%);
-  filter: blur(100px);
+  background: radial-gradient(circle, rgba(236, 72, 153, 0.1) 0%, transparent 65%);
   z-index: -1;
   opacity: 0.3;
   pointer-events: none;
@@ -618,9 +614,7 @@ body {
   align-items: center;
   justify-content: center;
   padding: 1.5rem;
-  background: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  background: rgba(2, 4, 10, 0.72);
 }
 
 .modal-card {
@@ -1744,7 +1738,6 @@ textarea.modal-input {
   padding: 1.25rem 0.85rem;
   background: var(--sidebar-bg);
   border-right: 1px solid var(--border);
-  backdrop-filter: blur(14px);
   transition: width 0.25s ease, transform 0.25s ease;
   overflow: hidden;
 }
@@ -1800,8 +1793,7 @@ textarea.modal-input {
   position: sticky; top: 0; z-index: 30;
   display: flex; align-items: center; gap: 1rem;
   padding: 1rem clamp(1rem, 2.5vw, 2.5rem);
-  background: color-mix(in srgb, var(--background) 80%, transparent);
-  backdrop-filter: blur(12px);
+  background: color-mix(in srgb, var(--background) 96%, transparent);
   border-bottom: 1px solid var(--border);
 }
 .topbar-menu { display: none; }
@@ -1839,14 +1831,19 @@ textarea.modal-input {
 .live-dot {
   width: 10px; height: 10px; border-radius: 50%;
   background: var(--success);
-  box-shadow: 0 0 0 0 color-mix(in srgb, var(--success) 60%, transparent);
-  animation: livePulse 2s infinite;
+  position: relative;
 }
+.live-dot::after {
+  content: ''; position: absolute; inset: 0; border-radius: 50%;
+  background: var(--success);
+  animation: livePulse 2s ease-out infinite;
+  will-change: transform, opacity;
+}
+.live-dot.error::after { display: none; }
 .live-dot.error { background: var(--danger); animation: none; }
 @keyframes livePulse {
-  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--success) 55%, transparent); }
-  70% { box-shadow: 0 0 0 10px transparent; }
-  100% { box-shadow: 0 0 0 0 transparent; }
+  0% { transform: scale(1); opacity: 0.55; }
+  70%, 100% { transform: scale(2.6); opacity: 0; }
 }
 .live-text { font-weight: 800; font-size: 0.8rem; color: var(--text-main); white-space: nowrap; }
 .live-dot { flex-shrink: 0; }
@@ -1966,7 +1963,7 @@ textarea.modal-input {
   .sidebar-close-movil { display: block; }
   .sidebar-backdrop {
     display: block; position: fixed; inset: 0; z-index: 39;
-    background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(2px);
+    background: rgba(2, 4, 10, 0.6);
     opacity: 0; pointer-events: none; transition: opacity 0.25s ease;
   }
   .sidebar-backdrop.visible { opacity: 1; pointer-events: auto; }
@@ -1989,6 +1986,6 @@ textarea.modal-input {
   .viz-col:nth-child(even) .viz-xlabel { visibility: hidden; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .viz-stack, .viz-estado-bar, .skeleton, .live-dot, .app-content, .sidebar-item.activo::before { animation: none !important; }
+  .viz-stack, .viz-estado-bar, .skeleton, .live-dot, .live-dot::after, .app-content, .sidebar-item.activo::before { animation: none !important; }
   .sidebar, .app-main { transition: none !important; }
 }
