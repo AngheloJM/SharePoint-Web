@@ -16,6 +16,7 @@ from typing import Any, Dict, List, Optional
 
 import pandas as pd
 
+from application.use_cases.motivos_observacion import ESTADOS_CON_MOTIVO, ETIQUETAS, clasificar
 from domain.entities.sharepoint_item import SharePointItem
 from domain.ports.sharepoint_reader import SharePointReader
 
@@ -190,10 +191,22 @@ def construir_reporte(registros: List[Dict[str, Any]], desde: date, hasta: date)
     else:
         hojas["Por día"] = pd.DataFrame(columns=["Día", "Total"])
 
-    # 4. Observaciones (Observadas y Desestimadas)
-    obs = gest[gest["Baja Realizada"].isin(["Baja Observada", "Baja Desestimada"])].copy()
+    # 4. Motivos y observaciones (Observadas y Desestimadas)
+    obs = gest[gest["Baja Realizada"].isin(ESTADOS_CON_MOTIVO)].copy()
+    obs["Motivo"] = obs["Observaciones"].map(lambda t: ETIQUETAS[clasificar(t)])
+    if len(obs):
+        mot = pd.crosstab([obs["Baja Realizada"], obs["Motivo"]], obs["Lista"])
+        mot["Total"] = mot.sum(axis=1)
+        por_estado = mot.groupby(level=0)["Total"].transform("sum")
+        mot["% del estado"] = (100 * mot["Total"] / por_estado).round(1)
+        mot = mot.reset_index().sort_values(["Baja Realizada", "Total"], ascending=[True, False])
+        mot.columns.name = None
+        hojas["Motivos"] = _con_total(mot.drop(columns=["% del estado"]), "Baja Realizada").assign(
+            **{"% del estado": list(mot["% del estado"]) + [""]})
+    else:
+        hojas["Motivos"] = pd.DataFrame(columns=["Baja Realizada", "Motivo", "Total", "% del estado"])
     obs["Observaciones"] = obs["Observaciones"].replace("", "(sin observación)")
-    obs_t = (obs.groupby(["Baja Realizada", "Observaciones"]).size()
+    obs_t = (obs.groupby(["Baja Realizada", "Motivo", "Observaciones"]).size()
              .reset_index(name="Cantidad")
              .sort_values(["Baja Realizada", "Cantidad"], ascending=[True, False]))
     hojas["Observaciones"] = _con_total(obs_t, "Baja Realizada")
@@ -212,6 +225,9 @@ def construir_reporte(registros: List[Dict[str, Any]], desde: date, hasta: date)
 
     # 6. Detalle de gestiones del período
     detalle = gest.drop(columns=["_ingreso", "Día"], errors="ignore").sort_values("Fecha Gestión")
+    con_motivo = detalle["Baja Realizada"].isin(ESTADOS_CON_MOTIVO)
+    detalle.insert(detalle.columns.get_loc("Observaciones"), "Motivo",
+                   detalle["Observaciones"].map(lambda t: ETIQUETAS[clasificar(t)]).where(con_motivo, ""))
     hojas["Detalle gestiones"] = detalle.reset_index(drop=True)
     return hojas
 

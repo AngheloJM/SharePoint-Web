@@ -74,7 +74,7 @@ def test_resumen_cuenta_solo_gestiones_del_mes():
 def test_mes_sin_datos_no_falla():
     hojas = construir_reporte([], *rango_de_mes(2026, 11))
     assert list(hojas) == [
-        "Resumen", "Por lista y tipo", "Por día", "Observaciones", "Ingresos", "Detalle gestiones",
+        "Resumen", "Por lista y tipo", "Por día", "Motivos", "Observaciones", "Ingresos", "Detalle gestiones",
     ]
 
 

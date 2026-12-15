@@ -3,6 +3,7 @@ import {
 } from 'lucide-react';
 import StatCard from '../../components/ui/StatCard';
 import { BarrasEstado, GraficoPorHora, Leyenda, MiniLinea } from './charts';
+import MotivosObservacion from './MotivosObservacion';
 
 const ICONOS_ESTADO = {
   'Baja Procesada': CheckCircle2,
@@ -88,6 +89,8 @@ export default function DashboardView({ dash, onVerPendientes }) {
           </div>
           {hoy ? <GraficoPorHora porHora={hoy.por_hora} horaActual={horaActual} /> : <Skeleton alto={220} />}
         </section>
+
+        <MotivosObservacion hoy={hoy} ventana={datos?.motivos_ventana} />
 
         <section className="glass dash-card animate-in" style={{ animationDelay: '0.15s' }}>
           <div className="dash-card-head">

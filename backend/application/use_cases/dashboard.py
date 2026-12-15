@@ -15,6 +15,7 @@ from collections import deque
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional
 
+from application.use_cases.motivos_observacion import resumir_motivos
 from application.use_cases.reporte_mensual import (
     CAMPO_OBSERVACION_RPA,
     CAMPOS,
@@ -30,6 +31,7 @@ logger = logging.getLogger(__name__)
 TTL_HOY = 60
 TTL_PENDIENTES = 600
 VENTANA_L1_DIAS = 120
+VENTANA_MOTIVOS_DIAS = 30
 FUENTES = (("SP_LIST_ID", "gestion_baja", "l1"), ("SP_LIST_ID_2", "migracion_post_pre", "l2"))
 
 SELECT_PENDIENTES_L1 = (
@@ -56,6 +58,7 @@ def resumir_hoy(items: List[SharePointItem], hoy: datetime) -> Dict[str, Any]:
     ingresos = {"l1": 0, "l2": 0}
     ultima_rpa: Optional[datetime] = None
     duraciones: List[float] = []
+    gestionadas_hoy: List[Dict[str, Any]] = []
 
     for it in items:
         lista = "l1" if it.source_list == "gestion_baja" else "l2"
@@ -65,6 +68,7 @@ def resumir_hoy(items: List[SharePointItem], hoy: datetime) -> Dict[str, Any]:
         fecha = r["Fecha Gestión"]
         if not r["Baja Realizada"] or not fecha or fecha.date() != dia:
             continue
+        gestionadas_hoy.append(r)
         fila = por_estado.setdefault(r["Baja Realizada"], {"l1": 0, "l2": 0})
         fila[lista] += 1
         por_hora[fecha.hour][lista] += 1
@@ -84,6 +88,23 @@ def resumir_hoy(items: List[SharePointItem], hoy: datetime) -> Dict[str, Any]:
         "ingresos": ingresos,
         "ultima_ejecucion_rpa": _iso(ultima_rpa),
         "duracion_promedio_min": round(sum(duraciones) / len(duraciones), 2) if duraciones else None,
+        "motivos": resumir_motivos(gestionadas_hoy),
+    }
+
+
+def resumir_motivos_ventana(items: List[SharePointItem], desde: datetime, hasta: datetime) -> Dict[str, Any]:
+    """Motivos de observación de las gestiones con fecha de gestión en [desde, hasta] (Bolivia). Pura."""
+    gest = []
+    for it in items:
+        r = normalizar(it)
+        if r["Baja Realizada"] and r["Fecha Gestión"] and desde <= r["Fecha Gestión"] <= hasta:
+            gest.append(r)
+    return {
+        "desde": desde.date().isoformat(),
+        "hasta": hasta.date().isoformat(),
+        "dias": VENTANA_MOTIVOS_DIAS,
+        "gestionadas": len(gest),
+        "por_estado": resumir_motivos(gest),
     }
 
 
@@ -107,6 +128,8 @@ class DashboardService:
         self._pend_ts = 0.0
         self._calculando = False
         self._error_pend: Optional[str] = None
+        self._motivos: Optional[Dict[str, Any]] = None
+        self._error_motivos: Optional[str] = None
         # Una muestra por cálculo de pendientes (cada 10 min): ~2 días. Se pierde si el servidor se reinicia.
         self._historial: deque = deque(maxlen=288)
 
@@ -153,9 +176,34 @@ class DashboardService:
             with self._lock:
                 self._error_pend = str(e)[:200]
                 self._pend_ts = time.time() - TTL_PENDIENTES + 60  # reintenta en ~1 min
-        finally:
+        self._calcular_motivos()
+        with self._lock:
+            self._calculando = False
+
+    # --- motivos de observación de los últimos 30 días (mismo hilo, después de pendientes) ---
+    def _calcular_motivos(self) -> None:
+        try:
+            reader = self.reader_factory()
+            hasta = datetime.now(TZ_BOLIVIA)
+            desde = (hasta - timedelta(days=VENTANA_MOTIVOS_DIAS - 1)).replace(hour=0, minute=0, second=0,
+                                                                               microsecond=0)
+            # Todo lo gestionado desde `desde` tiene Modified >= desde (un día de margen por la zona horaria).
+            margen = (desde - timedelta(days=1)).astimezone(timezone.utc)
+            filtro = f"fields/Modified ge '{margen:%Y-%m-%dT%H:%M:%SZ}'"
+            items: List[SharePointItem] = []
+            for env, fuente, _ in FUENTES:
+                list_id = os.getenv(env)
+                if list_id:
+                    items += reader.get_items(list_id, fuente, filter_query=filtro,
+                                              select_query=select_reporte(fuente), max_items=500_000)
+            res = resumir_motivos_ventana(items, desde.replace(tzinfo=None), hasta.replace(tzinfo=None))
+            res["actualizado"] = _iso(hasta.replace(tzinfo=None))
             with self._lock:
-                self._calculando = False
+                self._motivos, self._error_motivos = res, None
+        except Exception as e:  # se mantiene la última foto buena
+            logger.exception("Error al calcular motivos de observación del dashboard")
+            with self._lock:
+                self._error_motivos = str(e)[:200]
 
     def _lanzar_pendientes_si_toca(self) -> None:
         with self._lock:
@@ -177,6 +225,8 @@ class DashboardService:
                 "pendientes": self._pend,
                 "pendientes_calculando": self._calculando,
                 "pendientes_error": self._error_pend,
+                "motivos_ventana": self._motivos,
+                "motivos_ventana_error": self._error_motivos,
                 "historial": list(self._historial),
                 "intervalo_hoy_s": TTL_HOY,
                 "intervalo_pendientes_s": TTL_PENDIENTES,

@@ -42,6 +42,10 @@ Cargar Excel y Reportes.
   plano cada 10 min. Las pendientes de Lista 1 se cuentan sobre gestiones creadas en los últimos
   120 días (la lista completa tiene ~100.000 registros y tardaría minutos). La evolución se guarda en
   memoria y se reinicia si el servidor se duerme o reinicia.
+- **Motivos de observación** (en el Dashboard y en la hoja «Motivos» del reporte): clasifica el texto de
+  «Observaciones» que deja el RPA (deuda, IDCTL en COR, plan fuera de catálogo, portabilidad…) con reglas en
+  `backend/application/use_cases/motivos_observacion.py`. En el Dashboard se ve hoy (cada minuto) y los
+  últimos 30 días (en segundo plano cada 10 min), para observadas y desestimadas, con detalle de planes.
 - **Gestiones**: se elige estado (Pendientes / Procesados) y rango Desde/Hasta y se pulsa
   **Consultar**; recién entonces aparece la tabla, con filtro local por Lista 1 / Lista 2 y búsqueda
   por ID, línea o título.
