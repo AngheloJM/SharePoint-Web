@@ -34,9 +34,25 @@ const App = () => {
   const [menuMovil, setMenuMovil] = useState(false);
 
   const itemsState = useItems(token);
-  const { editingItem, editForm, setEditForm, savingEdit, editError, openEditModal, closeEditModal, handleSaveEdit } =
-    useEditItem(token, () => itemsState.fetchItems(true));
   const diag = useDiagnostico(token);
+  // Tras guardar se refresca lo que esté a la vista: la tabla de Gestiones y/o el resultado de Diagnóstico.
+  const { editingItem, editForm, setEditForm, savingEdit, editError, openEditModal, closeEditModal, handleSaveEdit } =
+    useEditItem(token, async () => {
+      if (ruta === 'diagnostico' && diag.diagSearched) await diag.handleDiagnostico();
+      if (itemsState.hasSearched) await itemsState.fetchItems(true);
+    });
+
+  /** Diagnóstico entrega otra forma de datos: se adapta a la que espera el modal de edición. */
+  const editarDesdeDiagnostico = useCallback((r) => openEditModal({
+    id: r.id,
+    lista: r.lista,
+    phone_number: r.phone_number,
+    fields: {
+      eBajaRealizada: r.baja_realizada || '',
+      eDeudaPendiente: r.deuda_pendiente || '',
+      Observaciones: r.observaciones || '',
+    },
+  }), [openEditModal]);
   const carga = useCargaMasiva(token, () => itemsState.hasSearched && itemsState.fetchItems(true));
   const reporte = useReporteMensual(token);
   // El dashboard solo consulta (y se refresca) mientras su vista está abierta.
@@ -142,6 +158,7 @@ const App = () => {
               searched={diag.diagSearched}
               onSearch={diag.handleDiagnostico}
               onClose={noop}
+              onEditar={editarDesdeDiagnostico}
             />
           )}
 

@@ -49,8 +49,9 @@ Cargar Excel y Reportes.
 - **Gestiones**: se elige estado (Pendientes / Procesados) y rango Desde/Hasta y se pulsa
   **Consultar**; recién entonces aparece la tabla, con filtro local por Lista 1 / Lista 2 y búsqueda
   por ID, línea o título.
-- **Edición** (write-back a SharePoint) de Baja Realizada, Deuda Pendiente y Observaciones — solo
-  Lista 1.
+- **Edición** (write-back a SharePoint, `PATCH /items/{id}?lista=l1|l2`): en Lista 1, Baja Realizada, Deuda
+  Pendiente y Observaciones; en Lista 2, solo Observaciones. Se edita desde la tabla de Gestiones o desde
+  Diagnóstico (botón «Editar» junto a la observación, ideal para buscar por ID).
 - **Diagnóstico** de una línea, eligiendo buscar por **número de línea** o por **ID de SharePoint**
   (`GET /diagnostico?q=&modo=linea|id`). Busca en Lista 1 y Lista 2 y muestra, por cada gestión, su
   lista (número y nombre), estado (Procesada / Observada / vacío…), observación, OTRS, tipo de baja,

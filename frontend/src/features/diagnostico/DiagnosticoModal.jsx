@@ -1,7 +1,7 @@
 import { Fragment, useState } from 'react';
 import {
   FileSearch, RefreshCw, Search, AlertTriangle, CheckCircle2, Smartphone, Hash, MessageSquareWarning,
-  ChevronDown, ChevronRight, Database,
+  ChevronDown, ChevronRight, Database, Pencil,
 } from 'lucide-react';
 import Modal from '../../components/ui/Modal';
 
@@ -73,14 +73,23 @@ function Dato({ label, value }) {
   );
 }
 
-function Observacion({ texto }) {
+function Observacion({ r, onEditar }) {
+  const texto = r.observaciones;
+  const esL2 = r.lista === 'migracion_post_pre';
   return (
     <div className={`dg-obs${texto ? '' : ' vacio'}`}>
       <MessageSquareWarning size={16} />
-      <div>
+      <div className="dg-obs-texto">
         <div className="dg-dato-label">Observación</div>
         <div>{texto || 'Sin observación'}</div>
       </div>
+      {onEditar && (
+        <button type="button" className="dg-obs-editar" onClick={(e) => { e.stopPropagation(); onEditar(r); }}
+          title={esL2 ? 'Editar la observación de esta gestión (Lista 2)' : 'Editar esta gestión (Lista 1)'}
+          aria-label={`Editar gestión ${r.id}`}>
+          <Pencil size={14} /> Editar
+        </button>
+      )}
     </div>
   );
 }
@@ -153,7 +162,7 @@ function TodosLosCampos({ campos, columnas }) {
 }
 
 /* ---------- Vista móvil / pantallas angostas: una tarjeta por gestión ---------- */
-function Tarjeta({ r }) {
+function Tarjeta({ r, onEditar }) {
   return (
     <div className="glass dg-card">
       <div className="dg-head">
@@ -165,7 +174,7 @@ function Tarjeta({ r }) {
         <span>Línea <strong className="font-mono">{r.phone_number || 'N/A'}</strong></span>
         {r.otrs && <span>OTRS <strong>{r.otrs}</strong></span>}
       </div>
-      <Observacion texto={r.observaciones} />
+      <Observacion r={r} onEditar={onEditar} />
       <div className="dg-grid"><CamposClave r={r} /></div>
       <Flujo r={r} />
       {r.campos?.length > 0 && (
@@ -188,7 +197,7 @@ const COLUMNAS = [
   ['Deuda', 'opt2'], ['OTRS', 'opt'], ['Creado', 'opt'], ['Fin RPA'], ['Flujo RPA'],
 ];
 
-function Tabla({ results }) {
+function Tabla({ results, onEditar }) {
   // La primera fila viene abierta: si solo hay una gestión, se ve todo sin clics.
   const [abiertas, setAbiertas] = useState(() => new Set(results.slice(0, 1).map(clave)));
   const alternar = (k) => setAbiertas((prev) => {
@@ -237,7 +246,7 @@ function Tabla({ results }) {
                       </div>
                       <div className="dg-detail-body">
                         <div>
-                          <Observacion texto={r.observaciones} />
+                          <Observacion r={r} onEditar={onEditar} />
                           <div className="dg-grid"><CamposClave r={r} /></div>
                           <Flujo r={r} />
                         </div>
@@ -263,7 +272,7 @@ function Tabla({ results }) {
 }
 
 export default function DiagnosticoModal({
-  query, setQuery, modo, setModo, results, loading, error, searched, onSearch, onClose,
+  query, setQuery, modo, setModo, results, loading, error, searched, onSearch, onClose, onEditar,
 }) {
   const actual = MODOS.find((m) => m.id === modo) || MODOS[0];
   const n1 = results.filter((r) => r.lista === 'gestion_baja').length;
@@ -333,9 +342,9 @@ export default function DiagnosticoModal({
               {' · '}Lista 1: {n1} · Lista 2: {n2} · la más reciente primero
               <span className="dg-only-desktop"> · clic en una fila para ver u ocultar su detalle</span>
             </div>
-            <div className="dg-only-desktop"><Tabla key={busqueda} results={results} /></div>
+            <div className="dg-only-desktop"><Tabla key={busqueda} results={results} onEditar={onEditar} /></div>
             <div className="dg-only-mobile space-y-6">
-              {results.map((r) => <Tarjeta key={clave(r)} r={r} />)}
+              {results.map((r) => <Tarjeta key={clave(r)} r={r} onEditar={onEditar} />)}
             </div>
           </>
         )}

@@ -5,15 +5,19 @@ const BAJA_OPCIONES = ['Baja Procesada', 'Baja Observada', 'Baja Desestimada', '
 const DEUDA_OPCIONES = ['Sin Deuda', 'Con Deuda'];
 
 export default function EditModal({ item, form, setForm, saving, error, onSave, onClose }) {
+  // En Lista 2 solo se edita la observación.
+  const esL2 = item?.lista === 'l2';
   return (
     <Modal
-      title="Editar Gestión"
+      title={esL2 ? 'Editar observación · Lista 2' : 'Editar gestión · Lista 1'}
       icon={<Pencil size={16} className="text-white" />}
       subtitle={`ID ${item?.id?.split?.(',')?.pop?.() || item?.id} · Celular ${item?.phone_number || 'N/A'}`}
       onClose={onClose}
       closeDisabled={saving}
     >
       <div className="space-y-6">
+        {!esL2 && (
+        <>
         <div className="date-input-group">
           <label htmlFor="edit-baja">Baja Realizada</label>
           <select
@@ -48,13 +52,17 @@ export default function EditModal({ item, form, setForm, saving, error, onSave, 
           </select>
         </div>
 
+        </>
+        )}
+
         <div className="date-input-group">
           <label htmlFor="edit-observaciones">Observaciones</label>
           <textarea
             id="edit-observaciones"
             value={form.Observaciones}
             onChange={(e) => setForm({ ...form, Observaciones: e.target.value })}
-            rows={3}
+            rows={esL2 ? 5 : 3}
+            autoFocus={esL2}
             placeholder="Notas, motivo, deuda, errores u otra observación de la línea..."
             className="modal-input"
           />

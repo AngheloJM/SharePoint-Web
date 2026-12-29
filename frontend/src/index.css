@@ -1277,6 +1277,17 @@ textarea.modal-input {
   word-break: break-word;
 }
 .dg-obs > svg { color: var(--warning); flex-shrink: 0; margin-top: 2px; }
+.dg-obs-texto { flex: 1; min-width: 0; }
+.dg-obs-editar {
+  align-self: flex-start; flex-shrink: 0;
+  display: inline-flex; align-items: center; gap: 0.35rem;
+  padding: 0.4rem 0.75rem; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--control-bg);
+  color: var(--text-main); font: inherit; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+}
+.dg-obs-editar:hover { border-color: var(--primary); color: var(--primary); }
+.dg-obs-editar:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--primary-glow); }
 .dg-obs.vacio { background: var(--surface); border-color: var(--border); color: var(--text-dark); }
 .dg-obs.vacio > svg { color: var(--text-dark); }
 .dg-grid {

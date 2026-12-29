@@ -176,11 +176,12 @@ async def get_items(
 async def update_item(
     item_id: str,
     body: UpdateItemBody,
+    lista: str = Query("l1", pattern="^l[12]$", description="l1 = Lista 1, l2 = Lista 2"),
     writer: GraphSharePointWriter = Depends(get_writer),
 ):
     try:
         use_case = UpdateItemUseCase(writer)
-        resultado = use_case.execute(item_id=item_id, fields=body.fields)
+        resultado = use_case.execute(item_id=item_id, fields=body.fields, lista=lista)
         return {"id": item_id, "fields": resultado.get("fields", resultado)}
     except ValidacionError as e:
         raise HTTPException(status_code=400, detail=str(e))

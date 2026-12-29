@@ -1,4 +1,4 @@
-import { ListTodo, Search, Clock, ChevronRight, Pencil, Filter, Download, RefreshCw } from 'lucide-react';
+import { ListTodo, Search, Clock, Pencil, Filter, Download, RefreshCw } from 'lucide-react';
 import SortIcon from '../../components/ui/SortIcon';
 
 const LIST_FILTER_OPTIONS = [
@@ -7,7 +7,7 @@ const LIST_FILTER_OPTIONS = [
   { key: 'lista2', label: 'Lista 2' },
 ];
 
-const isEditable = (item) => String(item?.list || '').includes('Lista 1');
+const esLista2 = (item) => String(item?.list || '').includes('Lista 2');
 
 export default function ResultsTable({
   hasSearched,
@@ -187,25 +187,14 @@ export default function ResultsTable({
                     </span>
                   </td>
                   <td className="text-right whitespace-nowrap td-accion">
-                    {isEditable(item) ? (
-                      <button
-                        onClick={() => onEditItem(item)}
-                        title="Editar gestión"
-                        aria-label={`Editar gestión ${item?.id || ''}`}
-                        className="table-icon-btn w-8 h-8 hover:bg-primary/20 rounded-lg transition-all text-text-dark hover:text-primary ml-auto flex-center"
-                      >
-                        <Pencil size={15} />
-                      </button>
-                    ) : (
-                      <button
-                        disabled
-                        title="Solo las gestiones de Lista 1 son editables"
-                        aria-label="Esta gestión no es editable"
-                        className="table-icon-btn w-8 h-8 rounded-lg text-text-dark/30 ml-auto flex-center cursor-not-allowed"
-                      >
-                        <ChevronRight size={16} />
-                      </button>
-                    )}
+                    <button
+                      onClick={() => onEditItem(item)}
+                      title={esLista2(item) ? 'Editar observación (Lista 2)' : 'Editar gestión'}
+                      aria-label={`${esLista2(item) ? 'Editar observación' : 'Editar gestión'} ${item?.id || ''}`}
+                      className="table-icon-btn w-8 h-8 hover:bg-primary/20 rounded-lg transition-all text-text-dark hover:text-primary ml-auto flex-center"
+                    >
+                      <Pencil size={15} />
+                    </button>
                   </td>
                 </tr>
               ))}

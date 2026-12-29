@@ -81,8 +81,9 @@ export const api = {
     return request(`/items?${params.toString()}`, { token });
   },
 
-  updateItem(token, id, fields) {
-    return request(`/items/${encodeURIComponent(id)}`, {
+  /** lista: 'l1' (Lista 1, varios campos) o 'l2' (Lista 2, solo Observaciones). */
+  updateItem(token, id, fields, lista = 'l1') {
+    return request(`/items/${encodeURIComponent(id)}?lista=${lista}`, {
       method: 'PATCH',
       token,
       body: { fields },
