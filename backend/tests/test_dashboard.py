@@ -1,8 +1,13 @@
 """Tests del dashboard (funciones puras + servicio con lector simulado). Datos simulados."""
 import time
-from datetime import datetime
+from datetime import datetime, timezone
 
-from application.use_cases.dashboard import DashboardService, contar_pendientes, resumir_hoy
+from application.use_cases.dashboard import (
+    DashboardService,
+    contar_pendientes,
+    inicio_mes_bolivia,
+    resumir_hoy,
+)
 from domain.entities.sharepoint_item import SharePointItem
 
 FIN_L1 = "Fecha_x0020_y_x0020_Hora_x0020_F"
@@ -46,6 +51,25 @@ def test_contar_pendientes():
                            l1(3, eBajaRealizada="Baja Procesada")],
                           [l2(4), l2(5, BajaRealizada="Baja Procesada")])
     assert c == {"l1": 1, "l2": 1, "mal_cargadas_l1": 1}
+
+
+def test_inicio_mes_bolivia_en_utc():
+    # 01/01 02:00 UTC todavía es 31/12 22:00 en Bolivia: el mes en curso es diciembre
+    assert inicio_mes_bolivia(datetime(2027, 1, 1, 2, 0, tzinfo=timezone.utc)) == \
+        datetime(2026, 12, 1, 4, 0, tzinfo=timezone.utc)
+    assert inicio_mes_bolivia(datetime(2027, 1, 1, 5, 0, tzinfo=timezone.utc)) == \
+        datetime(2027, 1, 1, 4, 0, tzinfo=timezone.utc)
+
+
+def test_contar_pendientes_solo_del_mes_en_curso():
+    desde = datetime(2026, 12, 1, 4, 0, tzinfo=timezone.utc)
+    c = contar_pendientes([l1(1, eBajaRealizada="", Created="2026-12-01T04:00:00Z"),
+                           l1(2, eBajaRealizada="", Created="2026-12-01T03:59:59Z"),   # 30/11 en Bolivia
+                           l1(3, eBajaRealizada="", eDeudaPendiente="Con Deuda",
+                              Created="2026-11-20T10:00:00Z")],
+                          [l2(4, Created="2026-12-15T10:00:00Z"), l2(5, Created="2026-10-02T10:00:00Z")],
+                          desde)
+    assert c == {"l1": 1, "l2": 1, "mal_cargadas_l1": 0}
 
 
 class FakeReader:

@@ -39,8 +39,9 @@ Cargar Excel y Reportes.
 - **Dashboard en tiempo real** (`GET /dashboard`): pendientes de Lista 1 y Lista 2, gestionadas y
   procesadas hoy, última ejecución del RPA, gestiones por hora, resultado del día por estado y
   evolución de pendientes. La actividad de hoy se recalcula cada 60 s; las pendientes, en segundo
-  plano cada 10 min. Las pendientes de Lista 1 se cuentan sobre gestiones creadas en los últimos
-  120 días (la lista completa tiene ~100.000 registros y tardaría minutos). La evolución se guarda en
+  plano cada 10 min. Las pendientes de Lista 1 y Lista 2 se cuentan solo sobre gestiones creadas en el
+  mes en curso (desde el día 1 a las 00:00 hora Bolivia); las de meses anteriores sin estado se deben a
+  datos modificados o eliminados por los usuarios en SharePoint. La evolución se guarda en
   memoria y se reinicia si el servidor se duerme o reinicia.
 - **Motivos de observación** (en el Dashboard y en la hoja «Motivos» del reporte): clasifica el texto de
   «Observaciones» que deja el RPA (deuda, IDCTL en COR, plan fuera de catálogo, portabilidad…) con reglas en

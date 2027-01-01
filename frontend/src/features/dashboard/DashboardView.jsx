@@ -59,7 +59,7 @@ export default function DashboardView({ dash, onVerPendientes }) {
       <div className="dash-kpis">
         <button className="kpi-link" onClick={onVerPendientes} title="Ver las pendientes en Gestiones">
           <StatCard icon={<Hourglass />} label="Pendientes · Lista 1" value={n(pend?.l1)} color="var(--serie-l1)" delay="0.05s"
-            hint={pend ? `${pend.mal_cargadas_l1.toLocaleString('es-BO')} mal cargadas · últimos ${pend.ventana_l1_dias} días` : 'Calculando… (≈1 min la primera vez)'} />
+            hint={pend ? `${pend.mal_cargadas_l1.toLocaleString('es-BO')} mal cargadas · mes en curso` : 'Calculando… (≈1 min la primera vez)'} />
         </button>
         <button className="kpi-link" onClick={onVerPendientes} title="Ver las pendientes en Gestiones">
           <StatCard icon={<Hourglass />} label="Pendientes · Lista 2" value={n(pend?.l2)} color="var(--serie-l2)" delay="0.1s"
@@ -124,9 +124,8 @@ export default function DashboardView({ dash, onVerPendientes }) {
       </div>
 
       <p className="dash-nota">
-        <Info size={13} /> Las pendientes de Lista 1 se cuentan sobre gestiones creadas en los últimos{' '}
-        {pend?.ventana_l1_dias ?? 120} días (la lista tiene ~100.000 registros históricos). Para revisar más atrás usa
-        Gestiones con un rango de fechas.
+        <Info size={13} /> Las pendientes de Lista 1 y Lista 2 se cuentan solo sobre gestiones creadas en el mes en
+        curso (desde el día 1, hora Bolivia). Para revisar meses anteriores usa Gestiones con un rango de fechas.
       </p>
     </div>
   );

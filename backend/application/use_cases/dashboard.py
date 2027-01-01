@@ -4,8 +4,9 @@ Dos ritmos, porque los costos en SharePoint son muy distintos (medido):
   - Actividad de hoy (filtro por Modified de hoy, ~2 s): se recalcula al pedirla si tiene > 60 s.
   - Pendientes (~1 min, sobre todo Lista 1): se recalculan en segundo plano cada 10 min y el
     endpoint devuelve siempre la última foto, sin hacer esperar a nadie.
-Lista 1 tiene ~100.000 registros históricos sin estado; recorrerlos todos tarda ~3,5 min, así que
-las pendientes de Lista 1 se cuentan sobre los últimos VENTANA_L1_DIAS días de creación.
+Las pendientes (Lista 1 y Lista 2) se cuentan solo sobre gestiones creadas en el mes en curso
+(desde el día 1 a las 00:00 hora Bolivia): las de meses anteriores que siguen sin estado se deben a
+datos que los usuarios modificaron o eliminaron en SharePoint, no a trabajo pendiente del RPA.
 """
 import logging
 import os
@@ -30,7 +31,6 @@ logger = logging.getLogger(__name__)
 
 TTL_HOY = 60
 TTL_PENDIENTES = 600
-VENTANA_L1_DIAS = 120
 VENTANA_MOTIVOS_DIAS = 30
 FUENTES = (("SP_LIST_ID", "gestion_baja", "l1"), ("SP_LIST_ID_2", "migracion_post_pre", "l2"))
 
@@ -108,11 +108,28 @@ def resumir_motivos_ventana(items: List[SharePointItem], desde: datetime, hasta:
     }
 
 
-def contar_pendientes(items_l1: List[SharePointItem], items_l2: List[SharePointItem]) -> Dict[str, int]:
+def inicio_mes_bolivia(ahora: Optional[datetime] = None) -> datetime:
+    """Día 1 del mes en curso a las 00:00 hora Bolivia, expresado en UTC."""
+    ahora = (ahora or datetime.now(timezone.utc)).astimezone(TZ_BOLIVIA)
+    return ahora.replace(day=1, hour=0, minute=0, second=0, microsecond=0).astimezone(timezone.utc)
+
+
+def _del_mes(item: SharePointItem, desde: Optional[datetime]) -> bool:
+    if desde is None:
+        return True
+    creado = item.fecha_creacion
+    return creado is None or creado >= desde
+
+
+def contar_pendientes(items_l1: List[SharePointItem], items_l2: List[SharePointItem],
+                      desde: Optional[datetime] = None) -> Dict[str, int]:
+    """Cuenta pendientes; con `desde` (UTC) solo las creadas a partir de esa fecha."""
+    l1 = [i for i in items_l1 if _del_mes(i, desde)]
+    l2 = [i for i in items_l2 if _del_mes(i, desde)]
     return {
-        "l1": sum(i.es_pendiente() for i in items_l1),
-        "l2": sum(i.es_pendiente() for i in items_l2),
-        "mal_cargadas_l1": sum(i.es_mal_cargada() for i in items_l1),
+        "l1": sum(i.es_pendiente() for i in l1),
+        "l2": sum(i.es_pendiente() for i in l2),
+        "mal_cargadas_l1": sum(i.es_mal_cargada() for i in l1),
     }
 
 
@@ -153,21 +170,22 @@ class DashboardService:
     def _calcular_pendientes(self) -> None:
         try:
             reader = self.reader_factory()
-            desde = datetime.now(timezone.utc) - timedelta(days=VENTANA_L1_DIAS)
+            desde = inicio_mes_bolivia()
             l1: List[SharePointItem] = []
             l2: List[SharePointItem] = []
             if os.getenv("SP_LIST_ID"):
                 l1 = reader.get_items(os.getenv("SP_LIST_ID"), "gestion_baja",
-                                      filter_query=f"fields/Created ge '{desde:%Y-%m-%dT00:00:00Z}'",
+                                      filter_query=f"fields/Created ge '{desde:%Y-%m-%dT%H:%M:%SZ}'",
                                       select_query=SELECT_PENDIENTES_L1, max_items=500_000)
             if os.getenv("SP_LIST_ID_2"):
                 l2 = reader.get_items(os.getenv("SP_LIST_ID_2"), "migracion_post_pre",
                                       filter_query="fields/BajaRealizada eq null",
                                       select_query="Title,BajaRealizada,Created", max_items=500_000)
-            conteo = contar_pendientes(l1, l2)
+            conteo = contar_pendientes(l1, l2, desde)
             ahora = datetime.now(TZ_BOLIVIA).replace(tzinfo=None)
             with self._lock:
-                self._pend = {**conteo, "ventana_l1_dias": VENTANA_L1_DIAS, "actualizado": _iso(ahora)}
+                desde_bo = desde.astimezone(TZ_BOLIVIA).replace(tzinfo=None)
+                self._pend = {**conteo, "desde": _iso(desde_bo), "actualizado": _iso(ahora)}
                 self._pend_ts = time.time()
                 self._error_pend = None
                 self._historial.append({"t": _iso(ahora), "l1": conteo["l1"], "l2": conteo["l2"]})
